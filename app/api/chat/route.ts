@@ -43,7 +43,7 @@ CANCELLATION POLICY (full policy at /refunds):
 - More than 24 hours before: free cancel or reschedule; single sessions get a full refund.
 - Less than 24 hours before: non-refundable, but can reschedule for a $15 fee.
 - No-show (not joined within 15 minutes, no notice): forfeited, no refund or reschedule.
-- Packs: non-refundable after the first session; sessions can be rescheduled. 4-pack valid 60 days, 8-pack 90 days, Grade Rescue Pack 60 days from first session.
+- Packs: non-refundable after the first session; sessions can be rescheduled. First Grading Period Pack valid 60 days, 8-Session Pack 90 days, Grade Rescue Pack 60 days from first session.
 - Monthly Pack: cancel anytime; stops next billing; current month non-refundable.
 - Digital courses: final sale.
 - First-session guarantee: full refund if not satisfied, within 48 hours.

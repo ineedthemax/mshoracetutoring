@@ -93,7 +93,7 @@ export default function RefundsPage() {
  </Item>
  <Item tone="good" title="Validity windows">
  <ul className="list-disc pl-5 space-y-0.5">
- <li><span className="font-medium text-gray-700">4-Session Pack:</span> valid for 60 days from the first session.</li>
+ <li><span className="font-medium text-gray-700">First Grading Period Pack (4 sessions):</span> valid for 60 days from the first session.</li>
  <li><span className="font-medium text-gray-700">8-Session Pack:</span> valid for 90 days from the first session.</li>
  <li><span className="font-medium text-gray-700">Grade Rescue Pack:</span> sessions are to be used within 60 days from the first session.</li>
  </ul>
