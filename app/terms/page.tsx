@@ -49,7 +49,7 @@ export default function TermsPage() {
  <h2 className="text-lg font-bold text-gray-900 mb-3">5. Cancellation & Refund Policy</h2>
  <ul className="list-disc pl-5 space-y-1">
  <li><strong>Cancellation 24+ hours before session:</strong> Full refund or free reschedule.</li>
- <li><strong>Cancellation within 24 hours:</strong> Non-refundable, but may be rescheduled for a $15 fee.</li>
+ <li><strong>Cancellation within 24 hours:</strong> Non-refundable, but may be rescheduled for a $15 fee. Cancellations must be submitted by email to MsHoraceTutoring06@gmail.com.</li>
  <li><strong>No-show (student does not attend without notice):</strong> Session is forfeited, no refund.</li>
  <li><strong>Digital courses & study resources:</strong> All sales are final due to the digital nature of the product. If you experience a technical issue accessing your purchase, contact us within 7 days.</li>
  <li><strong>First-session guarantee:</strong> If you are not satisfied after your first session, contact us within 48 hours and we will work to make it right or issue a full refund.</li>
@@ -107,7 +107,6 @@ export default function TermsPage() {
  <p className="font-medium text-gray-900">MsHorace Tutoring</p>
  <p>Stenita Horace - White Plains, Maryland</p>
  <p><a href="mailto:MsHoraceTutoring06@gmail.com" className="text-violet-600 hover:underline">MsHoraceTutoring06@gmail.com</a></p>
- <p><a href="tel:2272206227" className="text-violet-600 hover:underline">(227) 220-6227</a></p>
  </div>
  </section>
 

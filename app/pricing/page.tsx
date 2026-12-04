@@ -31,7 +31,7 @@ const faqs = [
  },
  {
  q: "Is there a cancellation policy?",
- a: "Free cancellation up to 24 hours before your session. Within 24 hours, a $15 rescheduling fee applies. No-shows are non-refundable.",
+ a: "To cancel, email MsHoraceTutoring06@gmail.com — email is the only accepted method. Free cancellation with a full refund up to 24 hours before your session. Within 24 hours, a $15 rescheduling fee applies. No-shows are non-refundable.",
  },
  {
  q: "Do you offer discounts for multiple children?",

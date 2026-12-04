@@ -21,7 +21,7 @@ export default function RefundsPage() {
  <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
  <div>
  <p className="font-medium text-gray-800">Cancelled 24+ hours before session</p>
- <p className="text-sm text-gray-500">Full refund or free reschedule - no questions asked.</p>
+ <p className="text-sm text-gray-500">Full refund or free reschedule — no questions asked. Cancellation must be submitted by email.</p>
  </div>
  </div>
  <div className="flex items-start gap-3">
@@ -93,7 +93,7 @@ export default function RefundsPage() {
  {/* How to request */}
  <div className="bg-violet-50 border border-violet-200 rounded-2xl p-6">
  <h2 className="text-lg font-bold text-gray-900 mb-3">How to Request a Refund or Cancellation</h2>
- <p className="text-sm text-gray-600 mb-4">Email us at <a href="mailto:MsHoraceTutoring06@gmail.com" className="text-violet-600 hover:underline font-medium">MsHoraceTutoring06@gmail.com</a> or call <a href="tel:2272206227" className="text-violet-600 hover:underline font-medium">(227) 220-6227</a> with your name, session date, and reason. We respond within 24 hours.</p>
+ <p className="text-sm text-gray-600 mb-4">To cancel or request a refund, email <a href="mailto:MsHoraceTutoring06@gmail.com" className="text-violet-600 hover:underline font-medium">MsHoraceTutoring06@gmail.com</a> with your name, session date, and reason. We respond within 24 hours.</p>
  </div>
 
  </div>
