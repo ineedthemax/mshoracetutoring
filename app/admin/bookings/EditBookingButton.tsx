@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Pencil, X, Loader2, CheckCircle } from "lucide-react";
+import { Pencil, X, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 const STATUSES = ["upcoming", "completed", "cancelled", "no-show"];
@@ -37,6 +37,9 @@ export function EditBookingButton({ session }: { session: Session }) {
  const [loading, setLoading] = useState(false);
  const [done, setDone] = useState(false);
  const [error, setError] = useState("");
+ const [chargeFee, setChargeFee] = useState(false);
+ const [feeNote, setFeeNote] = useState("");
+ const [feeCharged, setFeeCharged] = useState(false);
 
  // Convert time "3:00 PM" → "15:00" for the time input
  function toInputTime(t: string): string {
@@ -84,12 +87,32 @@ export function EditBookingButton({ session }: { session: Session }) {
  });
  const data = await res.json();
  if (!res.ok) throw new Error(data.error || "Failed to update");
+
+ // Fire $15 rescheduling fee if requested
+ if (chargeFee && form.status === "cancelled" && form.parentEmail) {
+ const feeRes = await fetch("/api/admin/charge-reschedule-fee", {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify({
+ sessionId: session.id,
+ parentEmail: form.parentEmail,
+ parentName: form.parentName,
+ sessionDate: form.sessionDate,
+ sessionTime: form.sessionTime,
+ note: feeNote || null,
+ }),
+ });
+ if (feeRes.ok) setFeeCharged(true);
+ }
+
  setDone(true);
  setTimeout(() => {
  setOpen(false);
  setDone(false);
+ setFeeCharged(false);
+ setChargeFee(false);
  router.refresh();
- }, 1500);
+ }, 2000);
  } catch (err: any) {
  setError(err.message);
  } finally {
@@ -117,6 +140,9 @@ export function EditBookingButton({ session }: { session: Session }) {
  <div className="px-6 py-12 text-center">
  <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
  <p className="font-semibold text-gray-900">Booking Updated!</p>
+ {feeCharged && (
+ <p className="text-sm text-red-600 mt-2">$15 fee payment link emailed to parent.</p>
+ )}
  </div>
  ) : (
  <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
@@ -139,6 +165,37 @@ export function EditBookingButton({ session }: { session: Session }) {
  ))}
  </div>
  </div>
+
+ {/* Late cancellation fee — only shown when status is "cancelled" */}
+ {form.status === "cancelled" && (
+ <div className="bg-red-50 border border-red-200 rounded-xl p-4">
+ <div className="flex items-start gap-3">
+ <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+ <div className="flex-1">
+ <p className="text-sm font-semibold text-red-800 mb-1">Cancellation within 24 hours?</p>
+ <p className="text-xs text-red-600 mb-3">Per policy, a $15 rescheduling fee applies. Check below to email a Stripe payment link to the parent automatically.</p>
+ <label className="flex items-center gap-2 cursor-pointer select-none mb-3">
+ <input
+ type="checkbox"
+ checked={chargeFee}
+ onChange={e => setChargeFee(e.target.checked)}
+ className="w-4 h-4 accent-red-600 rounded"
+ />
+ <span className="text-sm font-semibold text-red-800">Charge $15 rescheduling fee</span>
+ </label>
+ {chargeFee && (
+ <input
+ type="text"
+ placeholder="Optional note (e.g. 'called 2 hrs before')"
+ value={feeNote}
+ onChange={e => setFeeNote(e.target.value)}
+ className="w-full text-xs border border-red-200 rounded-lg px-3 py-2 bg-white outline-none focus:border-red-400"
+ />
+ )}
+ </div>
+ </div>
+ </div>
+ )}
 
  {/* Session type */}
  <div>

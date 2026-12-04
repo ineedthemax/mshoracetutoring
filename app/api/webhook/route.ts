@@ -473,6 +473,32 @@ export async function POST(request: Request) {
  }
  }
 
+ // ─── Reschedule Fee Payment ─────────────────────────────────────────
+ if (event.type === "checkout.session.completed") {
+ const session = event.data.object as any;
+ const meta = session.metadata ?? {};
+ if (meta.type === "reschedule_fee") {
+ const admin = createAdminClient();
+ await admin
+ .from("cancellation_fees")
+ .update({
+ status: "paid",
+ paid_at: new Date().toISOString(),
+ stripe_payment_intent_id: session.payment_intent ?? null,
+ })
+ .eq("stripe_checkout_id", session.id);
+
+ // Notify Stenita
+ await notifyAdmin(
+ "Rescheduling Fee Paid — $15",
+ `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
+ <p><strong>${meta.parent_name || meta.parent_email}</strong> paid the $15 late cancellation fee.</p>
+ <p>Stripe session: ${session.id}</p>
+ </div>`
+ );
+ }
+ }
+
  return NextResponse.json({ received: true });
 }
 
