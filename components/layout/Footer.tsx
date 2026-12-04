@@ -62,6 +62,7 @@ export function Footer() {
  <li><Link href="/courses" className="text-sm text-gray-400 hover:text-white transition-colors">Digital Courses</Link></li>
  <li><Link href="/subjects" className="text-sm text-gray-400 hover:text-white transition-colors">Subjects</Link></li>
  <li><Link href="/pricing" className="text-sm text-gray-400 hover:text-white transition-colors">Pricing</Link></li>
+ <li><Link href="/test-countdown" className="text-sm text-gray-400 hover:text-white transition-colors">Free Test Countdown Plan</Link></li>
  </ul>
  </div>
 

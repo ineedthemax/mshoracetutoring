@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/tutor`,                           lastModified: now, changeFrequency: "monthly", priority: 0.65 },
     { url: `${base}/how-it-works`,                    lastModified: now, changeFrequency: "monthly", priority: 0.65 },
     { url: `${base}/faq`,                             lastModified: now, changeFrequency: "monthly", priority: 0.65 },
+    { url: `${base}/test-countdown`,                  lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/diagnostic`,                      lastModified: now, changeFrequency: "monthly", priority: 0.6 },
 
     // Supporting pages

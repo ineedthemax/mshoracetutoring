@@ -4,7 +4,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
  LayoutDashboard, Calendar, TrendingUp, CreditCard, BookOpen, Upload,
- History, Users, FileText, BarChart2, User, LogOut, Clock, Sparkles, MessageSquare,
+ History, Users, FileText, BarChart2, User, LogOut, Clock, Sparkles, MessageSquare, Mail, Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,6 +19,7 @@ const navItems = {
  { label: "Dashboard", href: "/parent", icon: LayoutDashboard },
  { label: "Sessions", href: "/parent/sessions", icon: Calendar },
  { label: "Progress", href: "/parent/progress/st1", icon: TrendingUp },
+ { label: "Test Countdown", href: "/parent/countdown", icon: Target },
  { label: "Payments", href: "/parent/payments", icon: CreditCard },
  { label: "Book Session", href: "/book", icon: BookOpen },
  ],
@@ -38,6 +39,7 @@ const navItems = {
  { label: "Courses", href: "/admin/courses", icon: BookOpen },
  { label: "Reports", href: "/admin/reports", icon: FileText },
  { label: "Send Report", href: "/admin/session-report", icon: MessageSquare },
+ { label: "Parent Updates", href: "/admin/digests", icon: Mail },
  { label: "Groups", href: "/admin/groups", icon: BarChart2 },
  { label: "Payments", href: "/admin/payments", icon: CreditCard },
  { label: "Purchases", href: "/admin/purchases", icon: BarChart2 },
