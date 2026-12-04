@@ -70,7 +70,7 @@ const faqSchema = {
       name: "What is the cancellation policy?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "To cancel, email MsHoraceTutoring06@gmail.com with your name and session date — email is the only accepted method. Free cancellation with a full refund up to 24 hours before the session. Cancellations within 24 hours incur a $15 rescheduling fee. No-shows are non-refundable.",
+        text: "To cancel or reschedule, email MsHoraceTutoring06@gmail.com (email is the only accepted method). Free cancellation with a full refund, or a free reschedule, up to 24 hours before the session. Within 24 hours, sessions are non-refundable but can be rescheduled for a $15 fee. No-shows are forfeited, with no refund or reschedule. Packs are non-refundable after the first session, but sessions can be rescheduled. See the full Cancellation & Refund Policy at mshoracetutoring.com/refunds.",
       },
     },
     {
