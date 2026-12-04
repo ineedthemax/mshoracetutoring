@@ -113,7 +113,7 @@ export const bundles = [
  originalPrice: null,
  sessions: 3,
  perSession: "$65/session",
- validity: "Valid 45 days",
+ validity: "Valid 60 days",
  paymentPlan: null,
  checkoutType: "grade-rescue",
  highlights: [

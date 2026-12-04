@@ -10,7 +10,7 @@ const PLANS: Record<string, {
 }> = {
  "4-session": { amountCents: 30000, label: "First Grading Period Pack", description: "4 one-on-one sessions · Valid 60 days", planAmountCents: 15000, planLabel: "First Grading Period Pack — Installment 1 of 2" },
  "8-session": { amountCents: 60000, label: "8-Session Pack", description: "8 one-on-one sessions · Valid 90 days", planAmountCents: 30000, planLabel: "8-Session Pack — Installment 1 of 2" },
- "grade-rescue": { amountCents: 19500, label: "Grade Rescue Pack", description: "3 one-on-one sessions · Valid 45 days" },
+ "grade-rescue": { amountCents: 19500, label: "Grade Rescue Pack", description: "3 one-on-one sessions · Valid 60 days" },
  "monthly": { amountCents: 26000, label: "Weekly Rhythm Monthly Pack", description: "4 sessions/month · Auto-renews monthly" },
  "family-pack": { amountCents: 49000, label: '"Two Kids" Family Pack', description: "8 sessions split between 2 siblings", planAmountCents: 24500, planLabel: '"Two Kids" Family Pack — Installment 1 of 2' },
  "group-pass": { amountCents: 15000, label: "Group Class Semester Pass", description: "6 group sessions (75 min each)" },

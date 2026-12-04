@@ -23,7 +23,7 @@ CURRENT PRICING (use ONLY these figures — do not guess or invent prices):
 Bundle Packages:
   - First Grading Period Pack: $300 (4 sessions, $75/session, valid 60 days) — Back-to-school special
   - The 8-Session Pack: $600 (8 sessions, $75/session, valid 90 days) — Best value, most booked
-  - Grade Rescue Pack: $195 (3 sessions, $65/session, valid 45 days) — Best entry-level
+  - Grade Rescue Pack: $195 (3 sessions, $65/session, valid 60 days) — Best entry-level
   - Weekly Rhythm Monthly Pack: $260/mo (4 sessions/mo, $65/session) — Consistent results
   - Two Kids Family Pack: $490 (8 sessions total for 2 students, saves $110 vs separate packs)
   - Group Class Semester Pass: $150 (6 group sessions, $25/session, valid 90 days)

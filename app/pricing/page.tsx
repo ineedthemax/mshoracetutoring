@@ -23,7 +23,7 @@ const faqs = [
  },
  {
  q: "Do session packages expire?",
- a: "It depends on the bundle. The First Grading Period Pack is valid for 60 days, the 8-Session Pack for 90 days, and the Grade Rescue Pack for 45 days. The Family Pack and Group Pass also have 90-day windows.",
+ a: "It depends on the bundle. The First Grading Period Pack is valid for 60 days, the 8-Session Pack for 90 days, and the Grade Rescue Pack for 60 days. The Family Pack and Group Pass also have 90-day windows.",
  },
  {
  q: "Can I mix subjects across sessions in a package?",
