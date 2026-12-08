@@ -66,7 +66,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/subjects",
   title: "Pre-Algebra & Algebra 1 Tutoring Online",
   description:
-    "Live 1-on-1 Zoom tutoring in Pre-Algebra (grades 6–8) and Algebra 1 (grades 8–9) with Stenita Horace. 30 minutes $40, 60 minutes $75. See what each subject covers.",
+    "See what MsHorace Tutoring covers in online Pre-Algebra and Algebra 1, including grade levels and lesson topics.",
 });
 
 export default function SubjectsPage() {

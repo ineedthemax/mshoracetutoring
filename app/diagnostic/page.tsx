@@ -1,10 +1,8 @@
 import { pageMetadata } from "@/lib/seo";
-import type { Metadata } from "next";
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/diagnostic",
   title: "Free Math Diagnostic Assessment",
-  description:
-    "Request a free math diagnostic for your 6th–9th grader. Ms. Horace finds exactly where your student needs help in Pre-Algebra or Algebra 1. No commitment.",
+  description: "Get a free 20-minute math diagnostic session for your 6th-9th grader. Ms. Horace identifies exactly where your student needs help — no commitment required.",
 });
 
 import { PublicNav } from "@/components/layout/PublicNav";

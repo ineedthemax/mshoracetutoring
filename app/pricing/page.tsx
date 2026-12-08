@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/pricing",
   title: "Online Math Tutoring Prices & Packages",
   description:
-    "Online Pre-Algebra and Algebra 1 tutoring prices: 30-minute sessions $40, 60-minute sessions $75, group classes $25. Session packs and 2-payment plans available.",
+    "Compare private tutoring, group classes, and session packages for Pre-Algebra and Algebra 1 at MsHorace Tutoring.",
 });
 
 import Link from "next/link";

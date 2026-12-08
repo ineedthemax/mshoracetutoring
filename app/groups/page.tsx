@@ -1,11 +1,9 @@
 import { pageMetadata } from "@/lib/seo";
-import type { Metadata } from "next";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/groups",
-  title: "Online Math Group Classes for Grades 6–9",
-  description:
-    "Small-group Pre-Algebra and Algebra 1 classes on Zoom for grades 6–9 with Ms. Horace. $25 per student per class, or 6 classes with the Semester Pass.",
+  title: "Online Math Group Classes | Pre-Algebra & Algebra 1",
+  description: "Small group math tutoring classes online via Zoom. 3-10 students, $25 per session. Pre-Algebra and Algebra 1 for 6th-9th grade students.",
 });
 
 import Link from "next/link";

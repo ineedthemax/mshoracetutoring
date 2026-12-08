@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/about",
   title: "About Stenita Horace, Math Tutor",
   description:
-    "Meet Stenita Horace, a math tutor with 6+ years of experience and 900+ students helped. Read her story, teaching approach, and credentials.",
+    "Meet Stenita Horace and learn about her approach to online Pre-Algebra and Algebra 1 tutoring.",
 });
 
 import Link from "next/link";

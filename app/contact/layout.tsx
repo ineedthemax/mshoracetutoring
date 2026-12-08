@@ -5,7 +5,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/contact",
   title: "Contact Ms. Horace",
   description:
-    "Send Ms. Horace a message about online Pre-Algebra or Algebra 1 tutoring, scheduling, or packages. Replies within 24 hours.",
+    "Contact Ms. Horace about online Pre-Algebra or Algebra 1 tutoring, scheduling, or packages.",
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {

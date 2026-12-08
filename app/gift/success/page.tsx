@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Gift } from "lucide-react";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/gift/success",
-  title: "Gift Purchase Complete",
-  description:
-    "Your MsHorace Tutoring gift purchase is complete. Check your email for the details.",
+  title: "Gift Confirmation",
+  description: "View the confirmation for your tutoring gift.",
+  noindex: true,
 });
 
 export default async function GiftSuccessPage({ searchParams }: { searchParams: Promise<{ recipient?: string }> }) {

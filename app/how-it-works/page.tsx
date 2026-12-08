@@ -1,11 +1,9 @@
 import { pageMetadata } from "@/lib/seo";
-import type { Metadata } from "next";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/how-it-works",
   title: "How Online Math Tutoring Works",
-  description:
-    "How tutoring with Ms. Horace works: book online, get your Zoom link by email, meet live for the session, and receive a written session report within 24 hours.",
+  description: "See how easy it is to book and attend online math tutoring with Ms. Horace. Book online, meet on Zoom, receive a session report. Start in minutes.",
 });
 
 import Link from "next/link";

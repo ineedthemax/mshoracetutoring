@@ -19,18 +19,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  const { slug } = await params;
  const { data: course } = await createPublicClient()
  .from("courses")
- .select("title, short_description, grade_level, price_cents")
+ .select("title, grade_level")
  .eq("slug", slug)
  .eq("is_published", true)
  .single();
  if (!course) return { title: "Course Not Found", robots: { index: false, follow: true } };
 
  const grades = course.grade_level ? course.grade_level.replace(/(\d+)(st|nd|rd|th)/gi, "$1").replace(/\s*grades?/i, "").replace("-", "–").trim() : "";
- const price = course.price_cents ? ` $${Math.round(course.price_cents / 100)}.` : "";
  return pageMetadata({
  path: `/courses/${slug}`,
  title: `${course.title}: Self-Paced Course${grades ? ` for Grades ${grades}` : ""}`,
- description: `${course.short_description ?? ""} Self-paced PDF lessons, practice problems, and answer keys${grades ? ` for grades ${grades}` : ""}.${price}`.trim(),
+ description: `Explore the ${course.title} self-paced course${grades ? ` for grades ${grades}` : ""}, with lessons and practice from MsHorace Tutoring.`,
  });
 }
 

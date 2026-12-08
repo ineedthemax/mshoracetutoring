@@ -1,11 +1,9 @@
-import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/gift",
-  title: "Gift Math Tutoring Sessions",
-  description:
-    "Give a student live online Pre-Algebra or Algebra 1 tutoring with Ms. Horace. Buy a tutoring gift for a family member or friend.",
+  title: "Gift a Tutoring Session",
+  description: "Explore tutoring session gifts from MsHorace Tutoring.",
 });
 
 export default function Layout({ children }: { children: React.ReactNode }) {

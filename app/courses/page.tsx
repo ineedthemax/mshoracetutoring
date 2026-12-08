@@ -1,11 +1,9 @@
 import { pageMetadata } from "@/lib/seo";
-import type { Metadata } from "next";
 
-export const metadata: Metadata = pageMetadata({
+export const metadata = pageMetadata({
   path: "/courses",
-  title: "Self-Paced Pre-Algebra & Algebra 1 Courses",
-  description:
-    "Self-paced PDF courses for Pre-Algebra and Algebra 1 with step-by-step lessons, practice problems, and answer keys. Lifetime access, $197 per course.",
+  title: "Digital Math Courses | Pre-Algebra & Algebra 1",
+  description: "Self-paced PDF math courses for Pre-Algebra and Algebra 1. Step-by-step lessons, practice problems, and answer keys. Lifetime access from $197.",
 });
 
 export const dynamic = "force-dynamic";
