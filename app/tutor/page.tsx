@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
@@ -13,6 +15,13 @@ const testimonials = [
  { name: "Devon Harris", role: "9th Grade Student", text: "I was failing Algebra 1 at the start of the year. After 6 sessions with Ms. Horace I went from a D to a B. She breaks everything down so it actually makes sense.", stars: 5, verified: false },
  { name: "Renee Williams", role: "Parent of 9th Grader", text: "I appreciate how Ms. Horace explains everything step-by-step. My daughter finally understands math concepts she has been struggling with for years. Worth every dollar.", stars: 5, verified: false },
 ];
+
+export const metadata: Metadata = pageMetadata({
+  path: "/tutor",
+  title: "Stenita Horace, Pre-Algebra & Algebra 1 Tutor",
+  description:
+    "Tutor profile for Stenita Horace: credentials, subjects taught, what families say, and prices for online Pre-Algebra and Algebra 1 tutoring on Zoom.",
+});
 
 export default function TutorPage() {
  return (

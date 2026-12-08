@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
@@ -59,6 +61,13 @@ const comingSoonSubjects = [
  topics: ["Heart of Algebra", "Problem solving & data", "Advanced math", "Calculator strategies", "Timed practice"],
  },
 ];
+
+export const metadata: Metadata = pageMetadata({
+  path: "/subjects",
+  title: "Pre-Algebra & Algebra 1 Tutoring Online",
+  description:
+    "Live 1-on-1 Zoom tutoring in Pre-Algebra (grades 6–8) and Algebra 1 (grades 8–9) with Stenita Horace. 30 minutes $40, 60 minutes $75. See what each subject covers.",
+});
 
 export default function SubjectsPage() {
  return (

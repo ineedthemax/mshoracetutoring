@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
+
+export const metadata: Metadata = pageMetadata({
+  path: "/privacy",
+  title: "Privacy Policy",
+  description:
+    "How MsHorace Tutoring collects, uses, and protects information from parents and students who book tutoring or buy courses.",
+});
 
 export default function PrivacyPolicyPage() {
  return (

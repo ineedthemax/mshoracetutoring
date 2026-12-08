@@ -1,9 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
- title: "Math Tutoring Prices & Plans | MsHorace Tutoring",
- description: "Affordable online math tutoring starting at $25. 30-min sessions $40, 60-min $75, group classes $25. Flexible payment plans and fall semester bundles available.",
-};
+export const metadata: Metadata = pageMetadata({
+  path: "/pricing",
+  title: "Online Math Tutoring Prices & Packages",
+  description:
+    "Online Pre-Algebra and Algebra 1 tutoring prices: 30-minute sessions $40, 60-minute sessions $75, group classes $25. Session packs and 2-payment plans available.",
+});
 
 import Link from "next/link";
 import { PublicNav } from "@/components/layout/PublicNav";

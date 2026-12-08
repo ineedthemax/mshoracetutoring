@@ -49,7 +49,8 @@ export default function HomePage() {
  </button>
  </Link>
  </div>
- <p className="text-violet-300 text-sm mt-6">Starting at $25/session · No contracts · Cancel anytime</p>
+ <p className="text-white font-medium text-base mt-6">Group classes from $25. Private tutoring from $40 for 30 minutes.</p>
+ <p className="text-violet-300 text-sm mt-1">No contracts · Cancel anytime</p>
  </div>
  </section>
 
@@ -487,7 +488,8 @@ export default function HomePage() {
  </button>
  </Link>
  </div>
- <p className="text-violet-200 text-sm mt-6">Starting at $25 · Flexible scheduling · Cancel anytime</p>
+ <p className="text-white font-medium text-base mt-6">Group classes from $25. Private tutoring from $40 for 30 minutes.</p>
+ <p className="text-violet-200 text-sm mt-1">Flexible scheduling · Cancel anytime</p>
  </div>
  </section>
 

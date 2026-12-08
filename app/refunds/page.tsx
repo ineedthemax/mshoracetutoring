@@ -1,14 +1,15 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
 import { CheckCircle, XCircle, AlertCircle, Mail } from "lucide-react";
 
-export const metadata: Metadata = {
- title: "Cancellation & Refund Policy",
- description:
- "MsHorace Tutoring cancellation, rescheduling, and refund policy for single sessions, session packs, group classes, monthly plans, and digital courses.",
- alternates: { canonical: "https://mshoracetutoring.com/refunds" },
-};
+export const metadata: Metadata = pageMetadata({
+  path: "/refunds",
+  title: "Cancellation & Refund Policy",
+  description:
+    "Cancellation, rescheduling, and refund policy for MsHorace Tutoring single sessions, session packs, group classes, monthly plans, and digital courses.",
+});
 
 const EMAIL = "MsHoraceTutoring06@gmail.com";
 

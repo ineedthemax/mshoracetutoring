@@ -1,17 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "FAQ — Math Tutoring Questions Answered",
+export const metadata: Metadata = pageMetadata({
+  path: "/faq",
+  title: "Math Tutoring FAQ",
   description:
-    "Answers to the most common questions about MsHorace Tutoring — booking, pricing, cancellation, session format, Zoom requirements, payment plans, and progress reports.",
-  alternates: { canonical: "https://mshoracetutoring.com/faq" },
-  openGraph: {
-    title: "FAQ | MsHorace Tutoring",
-    description:
-      "Everything parents and students need to know about booking, pricing, and sessions with Ms. Horace.",
-    url: "https://mshoracetutoring.com/faq",
-  },
-};
+    "Answers to common questions about tutoring with Ms. Horace: booking, pricing, cancellations, session format, Zoom setup, payment plans, and progress reports.",
+});
 
 const faqSchema = {
   "@context": "https://schema.org",

@@ -1,15 +1,16 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
 import { CountdownForm } from "@/components/countdown/CountdownForm";
 import { CalendarClock, ListChecks, Mail } from "lucide-react";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/test-countdown",
   title: "Free Math Test Countdown Plan",
   description:
     "Enter your student's Pre-Algebra or Algebra 1 test date and get a free day-by-day study plan built backward from test day, from math tutor Stenita Horace.",
-  alternates: { canonical: "https://mshoracetutoring.com/test-countdown" },
-};
+});
 
 const STEPS = [
   { icon: CalendarClock, title: "Tell us the test date", desc: "Pick the subject, the kind of test, and the topics if you know them." },

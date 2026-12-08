@@ -1,17 +1,12 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
-  title: "Book a Math Tutoring Session Online",
+export const metadata: Metadata = pageMetadata({
+  path: "/book",
+  title: "Book an Online Math Tutoring Session",
   description:
-    "Book a live 1-on-1 math tutoring session with Ms. Horace via Zoom. Choose 30 min ($40), 60 min ($75), group class ($25), or a free 15-minute consultation. Grades 6–9, Pre-Algebra and Algebra 1.",
-  alternates: { canonical: "https://mshoracetutoring.com/book" },
-  openGraph: {
-    title: "Book a Session | MsHorace Tutoring",
-    description:
-      "Book a live 1-on-1 math tutoring session online. 30 min $40 · 60 min $75 · Group $25. Free consultation available.",
-    url: "https://mshoracetutoring.com/book",
-  },
-};
+    "Book live Pre-Algebra or Algebra 1 tutoring on Zoom: 30 minutes $40, 60 minutes $75, group class $25, or a free 15-minute consultation. Grades 6–9.",
+});
 
 const bookingSchema = {
   "@context": "https://schema.org",

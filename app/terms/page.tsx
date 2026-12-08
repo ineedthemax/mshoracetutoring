@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
+
+export const metadata: Metadata = pageMetadata({
+  path: "/terms",
+  title: "Terms of Service",
+  description:
+    "Terms of service for MsHorace Tutoring online math tutoring, group classes, session packs, and digital courses.",
+});
 
 export default function TermsPage() {
  return (

@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Suspense } from "react";
 import Link from "next/link";
 import { CheckCircle, Video, Calendar, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MetaPixelPurchase } from "@/components/MetaPixelPurchase";
+
+export const metadata: Metadata = pageMetadata({
+  path: "/book/success",
+  title: "Booking Confirmed",
+  description:
+    "Your MsHorace Tutoring session is booked. Check your email for the Zoom link and session details.",
+});
 
 export default function BookingSuccessPage() {
  return (
