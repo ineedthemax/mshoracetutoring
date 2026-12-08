@@ -1,10 +1,9 @@
 // Server-only: AI study plan that counts backward from a test date.
-import Anthropic from "@anthropic-ai/sdk";
-import { emailShell, esc, extractJson, prettyDate, button, daysBetween, SITE_URL } from "./email-shell";
+import { askJson } from "./ai";
+import { emailShell, esc, prettyDate, button, daysBetween, SITE_URL } from "./email-shell";
 import { GRADES, MAX_DAYS_AHEAD, SUBJECTS, TEST_TYPES } from "./countdown-shared";
 import type { CountdownPlan, CountdownResult, Phase, PhasePlan } from "./countdown-shared";
 
-const AI_MODEL = "claude-haiku-4-5";
 
 export interface CountdownInput {
   studentName: string;
@@ -21,7 +20,6 @@ export interface CountdownInput {
 }
 
 export async function generateCountdownPlan(input: CountdownInput): Promise<CountdownPlan> {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
   const first = input.studentName.split(" ")[0] || "your student";
 
   const prompt = `You are Ms. Stenita Horace, a Pre-Algebra and Algebra 1 tutor for grades 6-9. Write a study countdown plan a parent can follow at home.
@@ -52,27 +50,81 @@ Return ONLY a JSON object:
 }
 The "phases" array must have exactly ${input.phases.length} items, in the same order.`;
 
-  const message = await client.messages.create({
-    model: AI_MODEL,
-    max_tokens: 1400,
-    messages: [{ role: "user", content: prompt }],
-  });
-  const text = message.content[0]?.type === "text" ? message.content[0].text : "";
-  const raw = extractJson<{ summary?: string; phases?: { focus?: string; tasks?: string[] }[]; test_day_tips?: string[] }>(text);
+  const { data: raw } = await askJson<{ summary?: string; phases?: { focus?: string; tasks?: string[] }[]; test_day_tips?: string[] }>(prompt, 2000);
+  const backup = standardCountdownPlan(input);
 
+  // Fill anything the AI left out from the standard plan so every step has tasks
   const phases: PhasePlan[] = input.phases.map((p, i) => {
     const ai = raw.phases?.[i] ?? {};
+    const tasks = Array.isArray(ai.tasks) ? ai.tasks.map(String).filter((t) => t.trim()).slice(0, 5) : [];
     return {
       ...p,
-      focus: String(ai.focus ?? ""),
-      tasks: Array.isArray(ai.tasks) ? ai.tasks.map(String).slice(0, 5) : [],
+      focus: String(ai.focus ?? "").trim() || backup.phases[i].focus,
+      tasks: tasks.length ? tasks : backup.phases[i].tasks,
     };
   });
+  const tips = Array.isArray(raw.test_day_tips) ? raw.test_day_tips.map(String).filter((t) => t.trim()).slice(0, 4) : [];
 
   return {
-    summary: String(raw.summary ?? ""),
+    summary: String(raw.summary ?? "").trim() || backup.summary,
     phases,
-    test_day_tips: Array.isArray(raw.test_day_tips) ? raw.test_day_tips.map(String).slice(0, 4) : [],
+    test_day_tips: tips.length ? tips : backup.test_day_tips,
+  };
+}
+
+const CORE_TOPICS: Record<string, string> = {
+  "Pre-Algebra": "integers, fractions and decimals, ratios, and one- and two-step equations",
+  "Algebra 1": "solving equations and inequalities, slope, and graphing lines",
+};
+
+/**
+ * A solid plan written without AI. Used when the AI can't be reached, so a
+ * parent always gets a plan instead of an error.
+ */
+export function standardCountdownPlan(input: CountdownInput): CountdownPlan {
+  const topics = input.topics || input.knownGaps?.[0] || CORE_TOPICS[input.subject] || input.subject;
+  const first = input.studentName.split(" ")[0] || "your student";
+  const byKey: Record<string, { focus: string; tasks: string[] }> = {
+    gaps: {
+      focus: `Find what ${first} is unsure about in ${topics} and fix it first.`,
+      tasks: [
+        `10 min: list the test topics and mark each one "got it", "shaky", or "lost"`,
+        `20 min: reread class notes and worked examples for the "shaky" and "lost" topics`,
+        `15 min: redo 5 problems ${first} missed on recent homework or quizzes`,
+      ],
+    },
+    practice: {
+      focus: `Build speed and accuracy with mixed practice on ${topics}.`,
+      tasks: [
+        `20 min: a mixed practice set (textbook section review or class worksheet)`,
+        `10 min: check every answer and rework anything wrong`,
+        `5 min: write down the one mistake to watch for on the test`,
+      ],
+    },
+    test: {
+      focus: "Take a timed practice test, then learn from every mistake.",
+      tasks: [
+        `30-40 min: timed practice test (chapter review or an old quiz), no notes`,
+        `15 min: correct each mistake and write why it happened`,
+      ],
+    },
+    final: {
+      focus: "Light review only. Confidence and sleep matter most tonight.",
+      tasks: [
+        `15 min: reread corrected mistakes and the "watch for" list`,
+        `5 min: pack pencils, eraser, and calculator for tomorrow`,
+      ],
+    },
+  };
+
+  return {
+    summary: `This plan starts by finding and fixing the weak spots in ${topics}, then builds speed with practice and a timed practice test. About 20-30 minutes after school each day is enough.`,
+    phases: input.phases.map((p) => ({ ...p, ...(byKey[p.key] ?? byKey.practice) })),
+    test_day_tips: [
+      "Get a full night of sleep the night before.",
+      "Eat breakfast and arrive a few minutes early.",
+      "Read each question twice and show every step.",
+    ],
   };
 }
 

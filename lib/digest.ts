@@ -1,13 +1,12 @@
 // Server-only: drafts weekly parent digests from the week's session reports.
 // Drafts are saved with status "draft" and only go out after Ms. Horace
 // reviews them on /admin/digests.
-import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
-import { addDays, extractJson, FROM_ADDRESS, TUTOR_EMAIL } from "./email-shell";
+import { askJson } from "./ai";
+import { addDays, FROM_ADDRESS, TUTOR_EMAIL } from "./email-shell";
 import { renderDigestEmail, type DigestContent, type DigestStats } from "./digest-render";
 
-const AI_MODEL = "claude-haiku-4-5";
 
 type Report = {
   parent_email: string | null;
@@ -44,7 +43,6 @@ function describeReport(r: Report): string {
 }
 
 async function writeDigest(parentFirst: string, students: string[], reports: Report[], hasUpcoming: boolean): Promise<{ subject_line: string; content: DigestContent }> {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
   const prompt = `You are drafting a short weekly update email from Ms. Stenita Horace, a Pre-Algebra and Algebra 1 tutor, to a parent named ${parentFirst}. Ms. Horace will review and edit it before it is sent.
 
 Student(s): ${students.join(", ")}
@@ -72,13 +70,7 @@ Return ONLY a JSON object:
   "next_up": "1-2 sentences about what's next${hasUpcoming ? "" : ", gently encouraging them to book the next session"}"
 }`;
 
-  const message = await client.messages.create({
-    model: AI_MODEL,
-    max_tokens: 900,
-    messages: [{ role: "user", content: prompt }],
-  });
-  const text = message.content[0]?.type === "text" ? message.content[0].text : "";
-  const raw = extractJson<Partial<DigestContent> & { subject_line?: string }>(text);
+  const { data: raw } = await askJson<Partial<DigestContent> & { subject_line?: string }>(prompt, 1200, 30_000);
 
   return {
     subject_line: String(raw.subject_line ?? `${students[0]?.split(" ")[0] ?? "Your student"}'s week in math`).slice(0, 120),

@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateCountdownPlan, renderCountdownEmail, validateCountdownBody } from "@/lib/countdown";
+import { generateCountdownPlan, renderCountdownEmail, standardCountdownPlan, validateCountdownBody } from "@/lib/countdown";
 import { buildPhases, recommendPack, type CountdownResult } from "@/lib/countdown-shared";
-import { daysBetween, FROM_ADDRESS, TUTOR_EMAIL, todayET } from "@/lib/email-shell";
+import { daysBetween, esc, FROM_ADDRESS, TUTOR_EMAIL, todayET } from "@/lib/email-shell";
 
 export const maxDuration = 60;
 
@@ -50,11 +50,21 @@ export async function POST(req: NextRequest) {
   const daysLeft = daysBetween(today, input.testDate);
 
   let plan;
+  let aiError: string | null = null;
   try {
     plan = await generateCountdownPlan({ ...input, today, phases, knownGaps, recentTopics });
   } catch (e) {
-    console.error("Parent countdown generation failed:", e);
-    return NextResponse.json({ error: "We couldn't build the plan just now. Please try again in a minute." }, { status: 502 });
+    aiError = e instanceof Error ? e.message : String(e);
+    console.error("Parent countdown AI failed, using standard plan:", aiError);
+    plan = standardCountdownPlan({ ...input, today, phases, knownGaps, recentTopics });
+    try {
+      await new Resend(process.env.RESEND_API_KEY!).emails.send({
+        from: FROM_ADDRESS,
+        to: [TUTOR_EMAIL],
+        subject: "Test countdown: AI unavailable, standard plan sent",
+        html: `<div style="font-family:Arial,sans-serif;padding:20px;font-size:14px;color:#374151;"><p>${esc(parentEmail)} made a countdown plan from their dashboard. The AI couldn't write it, so they got the standard plan.</p><p style="font-size:12px;color:#b91c1c;">Reason: ${esc(aiError).slice(0, 600)}</p></div>`,
+      });
+    } catch {}
   }
 
   const pack = recommendPack(daysLeft);

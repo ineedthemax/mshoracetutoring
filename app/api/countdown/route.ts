@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { generateCountdownPlan, renderCountdownEmail, validateCountdownBody } from "@/lib/countdown";
+import { generateCountdownPlan, renderCountdownEmail, standardCountdownPlan, validateCountdownBody } from "@/lib/countdown";
 import { buildPhases, recommendPack, type CountdownResult } from "@/lib/countdown-shared";
 import { daysBetween, esc, FROM_ADDRESS, prettyDate, TUTOR_EMAIL, todayET } from "@/lib/email-shell";
 
@@ -47,11 +47,14 @@ export async function POST(req: NextRequest) {
   const daysLeft = daysBetween(today, input.testDate);
 
   let plan;
+  let aiError: string | null = null;
   try {
     plan = await generateCountdownPlan({ ...input, today, phases });
   } catch (e) {
-    console.error("Countdown plan generation failed:", e);
-    return NextResponse.json({ error: "We couldn't build the plan just now. Please try again in a minute." }, { status: 502 });
+    // Never show the parent an error: send the standard plan and tell Ms. Horace why.
+    aiError = e instanceof Error ? e.message : String(e);
+    console.error("Countdown AI failed, using standard plan:", aiError);
+    plan = standardCountdownPlan({ ...input, today, phases });
   }
 
   const pack = recommendPack(daysLeft);
@@ -119,6 +122,7 @@ export async function POST(req: NextRequest) {
         <p><strong>${esc(parentName)}</strong> (${esc(parentEmail)}) made a test countdown plan.</p>
         <p>Student: ${esc(input.studentName)}, ${esc(input.gradeLevel)}<br/>${esc(input.subject)} · ${esc(input.testType)} on ${esc(prettyDate(input.testDate))} (${daysLeft} days)<br/>${input.topics ? `Topics: ${esc(input.topics)}<br/>` : ""}Suggested: ${esc(pack.name)}</p>
         <p>They're in your Leads list and will get the day-3 follow-up automatically.</p>
+        ${aiError ? `<p style="color:#b91c1c;font-size:12px;">Note: the AI couldn't write this plan, so they received the standard plan instead. Reason: ${esc(aiError).slice(0, 600)}</p>` : ""}
       </div>`,
     });
   } catch (e) {
