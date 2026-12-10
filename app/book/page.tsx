@@ -15,9 +15,9 @@ const gradeLevels = ["6th Grade", "7th Grade", "8th Grade", "9th Grade"];
 
 const subjectsByGrade: Record<string, string[]> = {
  "6th Grade": ["Pre-Algebra"],
- "7th Grade": ["Pre-Algebra"],
+ "7th Grade": ["Pre-Algebra", "Algebra 1"],
  "8th Grade": ["Pre-Algebra", "Algebra 1"],
- "9th Grade": ["Algebra 1"],
+ "9th Grade": ["Pre-Algebra", "Algebra 1"],
 };
 
 const sessionTypes = [
@@ -159,7 +159,11 @@ export default function BookPage() {
  {gradeLevels.map((g) => (
  <button
  key={g}
- onClick={() => setGrade(g)}
+ onClick={() => {
+ setGrade(g);
+ // clear a subject the new grade does not offer
+ if (subject && !(subjectsByGrade[g] || []).includes(subject)) setSubject("");
+ }}
  className={cn(
  "py-3 px-4 rounded-xl border-2 text-sm font-medium transition-all",
  grade === g
