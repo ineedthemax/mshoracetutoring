@@ -10,19 +10,19 @@ const SUBJECT_PRODUCTS: Record<string, { name: string; slug: string; price: stri
  name: "Pre-Algebra Mastery PDF Course",
  slug: "pre-algebra-mastery",
  price: "$197",
- description: "15 PDF lessons with worked examples and full answer keys - everything to keep the momentum going independently.",
+ description: "{lessons} PDF lessons with worked examples and full answer keys - everything to keep the momentum going independently.",
  },
  "algebra 1": {
  name: "Algebra I Mastery PDF Course",
  slug: "algebra-1-mastery",
  price: "$197",
- description: "15 PDF lessons covering every Algebra I concept with step-by-step walkthroughs and practice problems.",
+ description: "{lessons} PDF lessons covering every Algebra I concept with step-by-step walkthroughs and practice problems.",
  },
  "algebra i": {
  name: "Algebra I Mastery PDF Course",
  slug: "algebra-1-mastery",
  price: "$197",
- description: "15 PDF lessons covering every Algebra I concept with step-by-step walkthroughs and practice problems.",
+ description: "{lessons} PDF lessons covering every Algebra I concept with step-by-step walkthroughs and practice problems.",
  },
 };
 
@@ -35,6 +35,23 @@ function getProductForSubject(subject: string) {
  return null;
 }
 
+// Fill in the real lesson count from the courses table so the email never drifts from the course page
+async function withLessonCount<T extends { slug: string; description: string }>(product: T | null) {
+  if (!product) return null;
+  const { data } = await createAdminClient()
+    .from("courses")
+    .select("total_lessons")
+    .eq("slug", product.slug)
+    .single();
+  const n = data?.total_lessons;
+  return {
+    ...product,
+    description: n
+      ? product.description.replace("{lessons}", String(n))
+      : product.description.replace("{lessons} ", ""),
+  };
+}
+
 // EMAIL 1: Sent mid-pack (every 2nd session) — pushes digital/supplemental products
 async function sendMidPackEmail(
  parentEmail: string, parentName: string, studentName: string,
@@ -42,8 +59,9 @@ async function sendMidPackEmail(
 ) {
  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://mshoracetutoring.com";
  const firstName = (parentName || parentEmail).split(" ")[0];
- const studentFirst = (studentName || "your student").split(" ")[0];
- const product = getProductForSubject(subject);
+ const studentFirst = studentName ? studentName.split(" ")[0] : "your student";
+  const StudentFirst = studentFirst.charAt(0).toUpperCase() + studentFirst.slice(1);
+ const product = await withLessonCount(getProductForSubject(subject));
 
  const html = `
 <!DOCTYPE html>
@@ -54,13 +72,13 @@ async function sendMidPackEmail(
 
  <div style="background:linear-gradient(135deg,#7c3aed,#6d28d9);padding:28px 32px;">
  <p style="margin:0;font-size:13px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;">Ms. Horace Tutoring</p>
- <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${studentFirst} is building real momentum</h1>
+ <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${StudentFirst} is building real momentum</h1>
  </div>
 
  <div style="padding:28px 32px;">
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">Hi ${firstName},</p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">
- ${studentFirst} just completed session ${completedCount} and I can see the progress - I wanted to reach out while the momentum is high.
+ ${StudentFirst} just completed session ${completedCount} and I can see the progress - I wanted to reach out while the momentum is high.
  </p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 20px;">
  One of the best things a student can do between sessions is practice with the right materials. I put together digital resources specifically designed to reinforce what we cover together - so the work doesn't stop when the session ends.
@@ -103,21 +121,23 @@ async function sendMidPackEmail(
  await resend.emails.send({
  from: "Ms. Horace <noreply@mshoracetutoring.com>",
  to: [parentEmail],
- subject: `${studentFirst} is ${completedCount} sessions in - resources to keep the momentum`,
+ subject: `${StudentFirst} is ${completedCount} sessions in - resources to keep the momentum`,
  html,
  text: `Hi ${firstName}, ${studentFirst} just completed session ${completedCount}! Check out our digital practice resources to keep the progress going between sessions: ${baseUrl}/courses - Ms. Horace`,
  });
 }
 
-// EMAIL 2: Sent after the LAST session (no upcoming sessions remaining) — pushes the full course
+// EMAIL 2: Sent when no next session is booked yet — the site can't tell a finished pack from a family that books one at a time,
+// so this email never says the student has finished. It invites the next booking and offers the full course.
 async function sendEndOfSessionsEmail(
  parentEmail: string, parentName: string, studentName: string,
  subject: string, completedCount: number
 ) {
  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://mshoracetutoring.com";
  const firstName = (parentName || parentEmail).split(" ")[0];
- const studentFirst = (studentName || "your student").split(" ")[0];
- const product = getProductForSubject(subject);
+ const studentFirst = studentName ? studentName.split(" ")[0] : "your student";
+  const StudentFirst = studentFirst.charAt(0).toUpperCase() + studentFirst.slice(1);
+ const product = await withLessonCount(getProductForSubject(subject));
 
  const html = `
 <!DOCTYPE html>
@@ -128,16 +148,16 @@ async function sendEndOfSessionsEmail(
 
  <div style="background:linear-gradient(135deg,#059669,#047857);padding:28px 32px;">
  <p style="margin:0;font-size:13px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;">Ms. Horace Tutoring</p>
- <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${studentFirst} completed all ${completedCount} sessions!</h1>
+ <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${StudentFirst} had a great session!</h1>
  </div>
 
  <div style="padding:28px 32px;">
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">Hi ${firstName},</p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">
- ${studentFirst} just wrapped up their last session - and I'm genuinely proud of the work they put in. It has been a pleasure working with them.
+ ${StudentFirst} just wrapped up another session, and I'm genuinely proud of the work they put in. I don't see a next session booked yet, so here are two easy ways to keep the progress going.
  </p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 20px;">
- Now comes the important part: keeping that progress. Students who finish tutoring but don't have a structured way to practice on their own tend to slide back within a few weeks. The full course is built exactly for this - so ${studentFirst} can keep going independently with the same approach we used in our sessions.
+ Students who go a while without structured practice tend to slide back within a few weeks. The full course is built exactly for this - so ${studentFirst} can keep practicing between sessions with the same approach we use together.
  </p>
 
  ${product ? `
@@ -157,10 +177,10 @@ async function sendEndOfSessionsEmail(
  </div>`}
 
  <div style="background:#fafafa;border:1px solid #f3f4f6;border-radius:12px;padding:16px 20px;margin:20px 0;">
- <p style="font-size:13px;font-weight:700;color:#374151;margin:0 0 6px;">Want to continue working together?</p>
- <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">Book another package anytime - I'd love to keep working with ${studentFirst}.</p>
+ <p style="font-size:13px;font-weight:700;color:#374151;margin:0 0 6px;">Ready for the next session?</p>
+ <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">Book anytime - I'd love to keep working with ${studentFirst}.</p>
  <a href="${baseUrl}/book" style="display:inline-block;background:#fff;color:#7c3aed;font-weight:600;font-size:13px;padding:9px 18px;border-radius:8px;text-decoration:none;border:1px solid #ddd6fe;">
- Book More Sessions
+ Book the Next Session
  </a>
  </div>
 
@@ -177,9 +197,9 @@ async function sendEndOfSessionsEmail(
  await resend.emails.send({
  from: "Ms. Horace <noreply@mshoracetutoring.com>",
  to: [parentEmail],
- subject: `${studentFirst} finished their sessions - here's how to keep the progress`,
+ subject: `${StudentFirst}'s session recap - how to keep the progress going`,
  html,
- text: `Hi ${firstName}, ${studentFirst} just wrapped up their last session - amazing work! To keep the progress going, check out the full course: ${baseUrl}/courses. And if you'd like to book more sessions, we'd love to have them back: ${baseUrl}/book - Ms. Horace`,
+ text: `Hi ${firstName}, ${studentFirst} just wrapped up another session - great work! I don't see a next session booked yet. To keep the progress going between sessions, check out the full course: ${baseUrl}/courses. Book the next session anytime: ${baseUrl}/book - Ms. Horace`,
  });
 }
 
@@ -190,7 +210,8 @@ async function sendRenewalEmail(
 ) {
  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://mshoracetutoring.com";
  const firstName = (parentName || parentEmail).split(" ")[0];
- const studentFirst = (studentName || "your student").split(" ")[0];
+ const studentFirst = studentName ? studentName.split(" ")[0] : "your student";
+  const StudentFirst = studentFirst.charAt(0).toUpperCase() + studentFirst.slice(1);
 
  const html = `
 <!DOCTYPE html>
@@ -201,13 +222,13 @@ async function sendRenewalEmail(
 
  <div style="background:linear-gradient(135deg,#5b21b6,#7c3aed);padding:28px 32px;">
  <p style="margin:0;font-size:13px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;">Ms. Horace Tutoring</p>
- <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${studentFirst} has one session left — keep the momentum going</h1>
+ <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#fff;">${StudentFirst} has one session left — keep the momentum going</h1>
  </div>
 
  <div style="padding:28px 32px;">
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">Hi ${firstName},</p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">
- ${studentFirst} has completed ${completedCount} sessions with me — that kind of consistency is exactly what builds real results. You have one session left in your current pack.
+ ${StudentFirst} has completed ${completedCount} sessions with me — that kind of consistency is exactly what builds real results. You have one session left in your current pack.
  </p>
  <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 20px;">
  I'd love to keep working with ${studentFirst}. As a returning family, I'm holding a spot for you at a loyalty rate before you have to rebook from scratch.
@@ -252,7 +273,7 @@ async function sendRenewalEmail(
  await resend.emails.send({
  from: "Ms. Horace <noreply@mshoracetutoring.com>",
  to: [parentEmail],
- subject: `${studentFirst} has 1 session left — your loyalty renewal offer inside`,
+ subject: `${StudentFirst} has 1 session left — your loyalty renewal offer inside`,
  html,
  text: `Hi ${firstName}, ${studentFirst} has completed ${completedCount} sessions and has just one left. As a returning family, you're getting a loyalty rate on the next 8-session pack: $570 (save $30). Renew here: ${baseUrl}/pricing — Ms. Horace`,
  });
@@ -325,10 +346,19 @@ export async function POST(req: NextRequest) {
  .eq("status", "upcoming");
 
  const sessionSubject = subject ?? "";
- const studentName = parentName ?? "";
+ // The student's name comes from their latest session report; never reuse the parent's name.
+      const { data: lastReport } = await admin
+        .from("session_reports")
+        .select("student_name")
+        .eq("parent_email", parentEmail)
+        .not("student_name", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      const studentName = lastReport?.student_name?.trim() ?? "";
 
  if (upcomingCount === 0) {
- // No more upcoming sessions — this was the last one → send end-of-sessions email
+ // No next session booked yet → session recap that invites the next booking
  await sendEndOfSessionsEmail(parentEmail, parentName ?? "", studentName, sessionSubject, completedCount ?? 0);
  } else if (upcomingCount === 1 && (completedCount ?? 0) >= 7) {
  // One session left and they've done 7+ — this is the 2nd-to-last in a big pack → send renewal offer
