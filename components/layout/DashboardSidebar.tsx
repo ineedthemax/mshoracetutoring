@@ -38,6 +38,7 @@ const navItems = {
  { label: "Students", href: "/admin/students", icon: Users },
  { label: "Courses", href: "/admin/courses", icon: BookOpen },
  { label: "Reports", href: "/admin/reports", icon: FileText },
+ { label: "Homework", href: "/admin/homework", icon: Upload },
  { label: "Send Report", href: "/admin/session-report", icon: MessageSquare },
  { label: "Parent Updates", href: "/admin/digests", icon: Mail },
  { label: "Groups", href: "/admin/groups", icon: BarChart2 },

@@ -6,7 +6,9 @@ import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { mockTutor, mockAvailability, mockPricing } from "@/lib/mock-data";
+import { mockTutor, mockPricing } from "@/lib/mock-data";
+import { createPublicClient } from "@/lib/supabase/public";
+import { fromLabel, getWeeklyAvailability, toLabel, WEEKDAYS } from "@/lib/availability";
 import Image from "next/image";
 import { Star, CheckCircle, Clock, BookOpen } from "lucide-react";
 
@@ -23,7 +25,26 @@ export const metadata: Metadata = pageMetadata({
     "Tutor profile for Stenita Horace: credentials, subjects taught, what families say, and prices for online Pre-Algebra and Algebra 1 tutoring on Zoom.",
 });
 
-export default function TutorPage() {
+// Refresh the hours shown here every 5 minutes after availability changes in Admin
+export const revalidate = 300;
+
+async function weeklyHours() {
+ try {
+ const slots = await getWeeklyAvailability(createPublicClient());
+ const order = [...WEEKDAYS.slice(1), WEEKDAYS[0]]; // Monday first
+ return order.map((day) => {
+ const times = slots.filter((s) => s.day === day).map((s) => fromLabel(s.time)!).sort();
+ if (!times.length) return { day, hours: null as string | null };
+ const last = Number(times[times.length - 1].slice(0, 2)) + 1;
+ return { day, hours: `${toLabel(times[0])} – ${toLabel(`${String(last).padStart(2, "0")}${times[times.length - 1].slice(2)}`)}` };
+ });
+ } catch {
+ return [];
+ }
+}
+
+export default async function TutorPage() {
+ const hours = await weeklyHours();
  return (
  <div className="min-h-screen bg-gray-50">
  <PublicNav />
@@ -170,16 +191,16 @@ export default function TutorPage() {
  Availability
  </h2>
  <div className="space-y-2">
- {mockAvailability.map((a) => (
+ {hours.map((a) => (
  <div key={a.day} className="flex justify-between items-start text-sm">
  <span className="font-medium text-gray-700 w-24">{a.day}</span>
  <span className="text-gray-400 text-right text-xs leading-relaxed">
- {a.slots[0]} – {a.slots[a.slots.length - 1]}
+ {a.hours ?? "Off"}
  </span>
  </div>
  ))}
  </div>
- <p className="text-xs text-gray-400 mt-3">All times Eastern (ET). Saturday & Sunday off.</p>
+ <p className="text-xs text-gray-400 mt-3">All times Eastern (ET). <Link href="/book" className="text-violet-600 hover:underline">See open times</Link></p>
  </CardContent>
  </Card>
 

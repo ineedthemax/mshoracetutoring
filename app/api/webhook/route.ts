@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dateLabel } from "@/lib/availability";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
@@ -286,6 +287,8 @@ export async function POST(request: Request) {
  const parentName = meta.parentName ?? session.customer_details?.name ?? "Parent";
  const amountDollars = ((session.amount_total ?? 0) / 100).toFixed(0);
 
+ const displayDate = meta.date && /^\d{4}-\d{2}-\d{2}$/.test(meta.date) ? dateLabel(meta.date) : meta.date;
+
  // Step 1: Save booking to DB
  const { error: sessionDbError } = await admin.from("sessions").insert({
  parent_email: parentEmail,
@@ -345,7 +348,7 @@ export async function POST(request: Request) {
  from: "MsHorace Tutoring <hello@mshoracetutoring.com>",
  to: [parentEmail],
  replyTo: "MsHoraceTutoring06@gmail.com",
- subject: `Booking Confirmed - ${meta.subject} on ${meta.date}`,
+ subject: `Booking Confirmed - ${meta.subject} on ${displayDate}`,
  html: `
 <!DOCTYPE html>
 <html>
@@ -367,7 +370,7 @@ export async function POST(request: Request) {
  <tr><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;width:40%;">Session Type</td><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${sessionLabel}</td></tr>
  <tr><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Subject</td><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${meta.subject}</td></tr>
  <tr><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Grade Level</td><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${meta.gradeLevel}</td></tr>
- <tr><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Date</td><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${meta.date}</td></tr>
+ <tr><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Date</td><td style="padding:10px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${displayDate}</td></tr>
  <tr><td style="padding:10px 0;color:#6b7280;font-size:14px;">Time</td><td style="padding:10px 0;color:#111827;font-size:14px;font-weight:600;">${meta.time} Eastern Time</td></tr>
  </table>
  </div>
@@ -399,7 +402,7 @@ export async function POST(request: Request) {
  } else {
  // Notify Ms. Horace of the new booking
  await notifyAdmin(
- ` New Booking: ${meta.subject} on ${meta.date}`,
+ ` New Booking: ${meta.subject} on ${displayDate}`,
  `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;">
  <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:20px;margin-bottom:20px;">
  <h2 style="color:#5b21b6;margin:0 0 8px;"> New Session Booked</h2>
@@ -411,7 +414,7 @@ export async function POST(request: Request) {
  <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Subject</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${meta.subject}</td></tr>
  <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Grade</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;">${meta.gradeLevel}</td></tr>
  <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Session Type</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;">${sessionLabel}</td></tr>
- <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${meta.date}</td></tr>
+ <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${displayDate}</td></tr>
  <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Time</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${meta.time} ET</td></tr>
  <tr><td style="padding:8px 0;color:#6b7280;">Amount Paid</td><td style="padding:8px 0;color:#16a34a;font-weight:700;">$${amountDollars}</td></tr>
  </table>

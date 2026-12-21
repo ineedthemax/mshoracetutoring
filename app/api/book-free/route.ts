@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dateLabel, isSlotOpen } from "@/lib/availability";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
@@ -31,6 +32,11 @@ export async function POST(request: Request) {
  }
 
  const admin = createAdminClient();
+
+ // The slot must still be open (also guarantees date is a real calendar date)
+ if (!(await isSlotOpen(admin, date, time))) {
+ return NextResponse.json({ error: "Sorry, that time was just taken or is no longer available. Please go back and pick another time." }, { status: 409 });
+ }
 
  // Create session in DB (free consultation, no payment needed)
  const { error: dbError } = await admin.from("sessions").insert({
@@ -81,7 +87,7 @@ export async function POST(request: Request) {
  </p>
  <h3 style="margin:0 0 10px;font-size:14px;font-weight:700;color:#1f2937;">Consultation Details</h3>
  <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
- ${date ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;width:40%;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${date}</td></tr>` : ""}
+ ${date ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;width:40%;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${dateLabel(date)}</td></tr>` : ""}
  ${time ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Time</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${time} Eastern Time</td></tr>` : ""}
  ${subject ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;font-size:14px;">Subject</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-size:14px;font-weight:600;">${subject}</td></tr>` : ""}
  <tr><td style="padding:8px 0;color:#6b7280;font-size:14px;">Duration</td><td style="padding:8px 0;color:#111827;font-size:14px;font-weight:600;">15 minutes</td></tr>
@@ -120,7 +126,7 @@ export async function POST(request: Request) {
  <tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Email</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;">${parentEmail}</td></tr>
  ${subject ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Subject</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;">${subject}</td></tr>` : ""}
  ${gradeLevel ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Grade</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;">${gradeLevel}</td></tr>` : ""}
- ${date ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${date}</td></tr>` : ""}
+ ${date ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;">Date</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#111827;font-weight:600;">${dateLabel(date)}</td></tr>` : ""}
  ${time ? `<tr><td style="padding:8px 0;color:#6b7280;">Time</td><td style="padding:8px 0;color:#111827;font-weight:600;">${time} ET</td></tr>` : ""}
  </table>
  <p style="margin:20px 0 0;font-size:13px;color:#6b7280;">Confirmation email sent to parent automatically. <a href="https://mshoracetutoring.com/admin" style="color:#7c3aed;">View dashboard →</a></p>

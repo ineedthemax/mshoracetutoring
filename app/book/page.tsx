@@ -6,8 +6,7 @@ import { PublicNav } from "@/components/layout/PublicNav";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { mockAvailability } from "@/lib/mock-data";
-import { CheckCircle, Video, Clock, Users, ArrowLeft, ArrowRight } from "lucide-react";
+import { CheckCircle, Video, Clock, Users, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MetaPixelInitiateCheckout } from "@/components/MetaPixelPurchase";
 
@@ -36,6 +35,9 @@ export default function BookPage() {
  const [sessionType, setSessionType] = useState("");
  const [selectedDay, setSelectedDay] = useState("");
  const [selectedSlot, setSelectedSlot] = useState("");
+ const [selectedDayLabel, setSelectedDayLabel] = useState("");
+ const [openDays, setOpenDays] = useState<{ date: string; label: string; slots: string[] }[] | null>(null);
+ const [slotsError, setSlotsError] = useState("");
  const [form, setForm] = useState({ name: "", email: "", phone: "", timezone: "Eastern (ET)" });
 
  const [isPending, startTransition] = useTransition();
@@ -43,8 +45,26 @@ export default function BookPage() {
  const selectedSession = sessionTypes.find(s => s.id === sessionType);
  const isFreeConsultation = sessionType === "free-consultation";
 
- const next = () => setStep(s => s + 1);
- const back = () => setStep(s => s - 1);
+ // Load real open times (from Ms. Horace's availability, minus booked slots) each time the calendar step opens
+ function loadSlots() {
+ setOpenDays(null);
+ setSlotsError("");
+ fetch("/api/availability", { cache: "no-store" })
+ .then((r) => (r.ok ? r.json() : Promise.reject()))
+ .then((d) => {
+ const days = (d.days ?? []) as { date: string; label: string; slots: string[] }[];
+ setOpenDays(days);
+ // drop a choice that is no longer open
+ if (selectedDay && !days.some((x) => x.date === selectedDay && x.slots.includes(selectedSlot))) {
+ setSelectedDay(""); setSelectedSlot(""); setSelectedDayLabel("");
+ }
+ })
+ .catch(() => { setOpenDays([]); setSlotsError("We couldn't load available times. Please refresh the page."); });
+ }
+
+ const goTo = (n: number) => { if (n === 3) loadSlots(); setStep(n); };
+ const next = () => goTo(step + 1);
+ const back = () => goTo(step - 1);
 
  async function handleCheckout() {
  setPayError("");
@@ -300,34 +320,38 @@ export default function BookPage() {
  <h2 className="text-2xl font-bold text-gray-900 mb-2">Pick a date &amp; time</h2>
  <p className="text-gray-500 mb-6">All times are Eastern. Available slots shown below.</p>
  <div className="space-y-4 mb-8">
- {mockAvailability.map((avail) => (
- <div key={avail.day}>
- <h3 className="text-sm font-semibold text-gray-700 mb-2">{avail.day}</h3>
+ {openDays === null ? (
+ <p className="text-sm text-gray-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading open times...</p>
+ ) : slotsError ? (
+ <p className="text-sm text-red-600 bg-red-50 rounded-xl px-4 py-2">{slotsError}</p>
+ ) : openDays.length === 0 ? (
+ <p className="text-sm text-gray-600 bg-gray-50 rounded-xl px-4 py-3">No open times in the next 3 weeks. Please <Link href="/contact" className="text-violet-600 hover:underline">contact Ms. Horace</Link> and she&apos;ll find a time.</p>
+ ) : openDays.map((day) => (
+ <div key={day.date}>
+ <h3 className="text-sm font-semibold text-gray-700 mb-2">{day.label}</h3>
  <div className="flex flex-wrap gap-2">
- {avail.slots.map((slot) => {
- const key = `${avail.day}-${slot}`;
- return (
+ {day.slots.map((slot) => (
  <button
  key={slot}
- onClick={() => { setSelectedDay(avail.day); setSelectedSlot(slot); }}
+ type="button"
+ onClick={() => { setSelectedDay(day.date); setSelectedDayLabel(day.label); setSelectedSlot(slot); }}
  className={cn(
  "px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
- selectedDay === avail.day && selectedSlot === slot
+ selectedDay === day.date && selectedSlot === slot
  ? "border-violet-600 bg-violet-600 text-white"
  : "border-gray-200 text-gray-600 hover:border-violet-400"
  )}
  >
  {slot}
  </button>
- );
- })}
+ ))}
  </div>
  </div>
  ))}
  </div>
  {selectedDay && selectedSlot && (
  <div className="bg-violet-50 border border-violet-200 rounded-xl p-3 mb-6 text-sm text-violet-700">
- Selected: <strong>{selectedDay} at {selectedSlot}</strong>
+ Selected: <strong>{selectedDayLabel || selectedDay} at {selectedSlot}</strong>
  </div>
  )}
  <div className="flex gap-3">
@@ -442,7 +466,7 @@ export default function BookPage() {
  </div>
  <div className="flex justify-between text-sm">
  <span className="text-gray-500">Date &amp; Time</span>
- <span className="font-medium text-gray-900">{selectedDay} at {selectedSlot}</span>
+ <span className="font-medium text-gray-900">{selectedDayLabel || selectedDay} at {selectedSlot}</span>
  </div>
  <div className="flex justify-between text-sm">
  <span className="text-gray-500">Name</span>
@@ -499,7 +523,7 @@ export default function BookPage() {
  </div>
  <div className="flex justify-between">
  <span className="text-gray-500">Date &amp; Time</span>
- <span className="font-medium text-gray-900">{selectedDay} at {selectedSlot}</span>
+ <span className="font-medium text-gray-900">{selectedDayLabel || selectedDay} at {selectedSlot}</span>
  </div>
  <div className="flex justify-between">
  <span className="text-gray-500">Zoom Link</span>
