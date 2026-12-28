@@ -259,13 +259,38 @@ export async function recordPaymentFromEvent(admin: SupabaseClient, event: Strip
  const paymentIntentId = idOf(charge.payment_intent);
  if (!paymentIntentId) return null;
  const fullyRefunded = charge.refunded || charge.amount_refunded >= charge.amount;
- const { error } = await admin
- .from("payments")
- .update({
+ const refundFields = {
  amount_refunded_cents: charge.amount_refunded,
  status: fullyRefunded ? "refunded" : "partially_refunded",
- })
- .eq("stripe_payment_intent_id", paymentIntentId);
+ };
+ const { data: updated, error } = await admin
+ .from("payments")
+ .update(refundFields)
+ .eq("stripe_payment_intent_id", paymentIntentId)
+ .select("id");
+ if (!error && (updated ?? []).length === 0) {
+ // No payments row yet: an older digital sale that only lives in digital_purchases,
+ // or a refund that reached us before its payment. Save it from the charge itself,
+ // so the refund is never lost (the payment event fills in details later, and
+ // amount_refunded_cents is kept because that event does not send it).
+ const { data: digital } = await admin
+ .from("digital_purchases")
+ .select("product_name, buyer_email, stripe_session_id")
+ .eq("stripe_payment_intent_id", paymentIntentId)
+ .maybeSingle();
+ const { error: insertError } = await admin.from("payments").upsert({
+ ...refundFields,
+ amount_cents: charge.amount,
+ kind: digital ? "digital" : "other",
+ description: digital?.product_name ?? charge.description ?? "Stripe payment",
+ customer_email: (digital?.buyer_email ?? charge.billing_details?.email ?? charge.receipt_email ?? null)?.toLowerCase() ?? null,
+ customer_name: charge.billing_details?.name ?? null,
+ stripe_payment_intent_id: paymentIntentId,
+ stripe_checkout_session_id: digital?.stripe_session_id ?? null,
+ paid_at: toIso(charge.created),
+ }, { onConflict: "stripe_payment_intent_id" });
+ if (insertError) throw new Error(insertError.message);
+ }
  if (isMissingSchema(error)) {
  // Before the migration only the old status values exist
  if (fullyRefunded) {

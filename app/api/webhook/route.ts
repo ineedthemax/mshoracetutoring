@@ -93,6 +93,11 @@ export async function POST(request: Request) {
  "Payment Not Recorded",
  `A Stripe payment came in but could not be added to the payments list on your dashboard. The money is still in Stripe.\n\nEvent: ${event.type} (${event.id})\nError: ${err?.message}`
  );
+ // Only recording happens for these events, so ask Stripe to send them again.
+ // Checkout events go on to booking and emails below, which must not run twice.
+ if (event.type !== "checkout.session.completed") {
+ return NextResponse.json({ error: "Payment not recorded, please retry" }, { status: 500 });
+ }
  }
 
  if (event.type === "checkout.session.completed") {
