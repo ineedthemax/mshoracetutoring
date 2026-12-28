@@ -489,11 +489,12 @@ export async function POST(request: Request) {
  })
  .eq("stripe_checkout_id", session.id);
 
- // Notify Stenita
+ // Notify Stenita with the amount actually paid
+ const paid = typeof session.amount_total === "number" ? `$${(session.amount_total / 100).toFixed(2).replace(/\.00$/, "")}` : "the";
  await notifyAdmin(
- "Rescheduling Fee Paid — $15",
+ `Rescheduling Fee Paid — ${paid}`,
  `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
- <p><strong>${meta.parent_name || meta.parent_email}</strong> paid the $15 late cancellation fee.</p>
+ <p><strong>${meta.parent_name || meta.parent_email}</strong> paid the ${paid} late cancellation fee.</p>
  <p>Stripe session: ${session.id}</p>
  </div>`
  );

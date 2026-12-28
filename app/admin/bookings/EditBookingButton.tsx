@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Pencil, X, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { RESCHEDULE_FEE_LABEL } from "@/lib/fees";
 
 const STATUSES = ["upcoming", "completed", "cancelled", "no-show"];
 const SUBJECTS = ["Pre-Algebra", "Algebra 1"];
@@ -88,7 +89,7 @@ export function EditBookingButton({ session }: { session: Session }) {
  const data = await res.json();
  if (!res.ok) throw new Error(data.error || "Failed to update");
 
- // Fire $15 rescheduling fee if requested
+ // Fire rescheduling fee if requested
  if (chargeFee && form.status === "cancelled" && form.parentEmail) {
  const feeRes = await fetch("/api/admin/charge-reschedule-fee", {
  method: "POST",
@@ -141,7 +142,7 @@ export function EditBookingButton({ session }: { session: Session }) {
  <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
  <p className="font-semibold text-gray-900">Booking Updated!</p>
  {feeCharged && (
- <p className="text-sm text-red-600 mt-2">$15 fee payment link emailed to parent.</p>
+ <p className="text-sm text-red-600 mt-2">{RESCHEDULE_FEE_LABEL} fee payment link emailed to parent.</p>
  )}
  </div>
  ) : (
@@ -173,7 +174,7 @@ export function EditBookingButton({ session }: { session: Session }) {
  <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
  <div className="flex-1">
  <p className="text-sm font-semibold text-red-800 mb-1">Cancellation within 24 hours?</p>
- <p className="text-xs text-red-600 mb-3">Per policy, a $15 rescheduling fee applies. Check below to email a Stripe payment link to the parent automatically.</p>
+ <p className="text-xs text-red-600 mb-3">Per policy, a {RESCHEDULE_FEE_LABEL} rescheduling fee applies. Check below to email a Stripe payment link to the parent automatically.</p>
  <label className="flex items-center gap-2 cursor-pointer select-none mb-3">
  <input
  type="checkbox"
@@ -181,7 +182,7 @@ export function EditBookingButton({ session }: { session: Session }) {
  onChange={e => setChargeFee(e.target.checked)}
  className="w-4 h-4 accent-red-600 rounded"
  />
- <span className="text-sm font-semibold text-red-800">Charge $15 rescheduling fee</span>
+ <span className="text-sm font-semibold text-red-800">Charge {RESCHEDULE_FEE_LABEL} rescheduling fee</span>
  </label>
  {chargeFee && (
  <input

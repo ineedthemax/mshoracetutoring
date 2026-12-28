@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe } from "@/lib/stripe";
 import { Resend } from "resend";
 import { isAdmin } from "@/lib/auth/roles";
+import { RESCHEDULE_FEE_CENTS, RESCHEDULE_FEE_LABEL } from "@/lib/fees";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   const firstName = (parentName || parentEmail).split(" ")[0];
 
   try {
-    // Create a Stripe Checkout Session for $15 rescheduling fee
+    // Create a Stripe Checkout Session for the rescheduling fee
     const checkoutSession = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       mode: "payment",
@@ -34,10 +35,10 @@ export async function POST(req: NextRequest) {
         {
           price_data: {
             currency: "usd",
-            unit_amount: 1500, // $15.00
+            unit_amount: RESCHEDULE_FEE_CENTS,
             product_data: {
               name: "Late Cancellation / Rescheduling Fee",
-              description: `MsHorace Tutoring — session cancelled within 24 hours${sessionDate ? ` (${sessionDate}${sessionTime ? ` at ${sessionTime}` : ""})` : ""}. Per our cancellation policy, a $15 rescheduling fee applies.`,
+              description: `MsHorace Tutoring — session cancelled within 24 hours${sessionDate ? ` (${sessionDate}${sessionTime ? ` at ${sessionTime}` : ""})` : ""}. Per our cancellation policy, a ${RESCHEDULE_FEE_LABEL} rescheduling fee applies.`,
             },
           },
           quantity: 1,
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
         session_id: sessionId ?? null,
         parent_email: parentEmail,
         parent_name: parentName ?? null,
-        amount_cents: 1500,
+        amount_cents: RESCHEDULE_FEE_CENTS,
         stripe_checkout_id: checkoutSession.id,
         status: "pending",
         charged_by: user.id,
@@ -85,21 +86,21 @@ export async function POST(req: NextRequest) {
 
     <div style="background:linear-gradient(135deg,#dc2626,#b91c1c);padding:24px 32px;">
       <p style="margin:0;font-size:12px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;">MsHorace Tutoring</p>
-      <h1 style="margin:8px 0 0;font-size:20px;font-weight:800;color:#fff;">Late Cancellation Fee — $15</h1>
+      <h1 style="margin:8px 0 0;font-size:20px;font-weight:800;color:#fff;">Late Cancellation Fee — ${RESCHEDULE_FEE_LABEL}</h1>
     </div>
 
     <div style="padding:28px 32px;">
       <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">Hi ${firstName},</p>
       <p style="font-size:15px;color:#374151;line-height:1.6;margin:0 0 16px;">
-        Per our cancellation policy, sessions cancelled within 24 hours of the scheduled time are subject to a <strong>$15 rescheduling fee</strong>.
+        Per our cancellation policy, sessions cancelled within 24 hours of the scheduled time are subject to a <strong>${RESCHEDULE_FEE_LABEL} rescheduling fee</strong>.
       </p>
       ${sessionDate ? `<p style="font-size:14px;color:#6b7280;margin:0 0 20px;">Session: <strong>${sessionDate}${sessionTime ? ` at ${sessionTime}` : ""}</strong></p>` : ""}
 
       <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:20px;margin:20px 0;text-align:center;">
-        <p style="font-size:28px;font-weight:800;color:#1f2937;margin:0 0 4px;">$15.00</p>
+        <p style="font-size:28px;font-weight:800;color:#1f2937;margin:0 0 4px;">${RESCHEDULE_FEE_LABEL}.00</p>
         <p style="font-size:13px;color:#6b7280;margin:0 0 16px;">Late cancellation / rescheduling fee</p>
         <a href="${checkoutSession.url}" style="display:inline-block;background:#dc2626;color:#fff;font-weight:700;font-size:15px;padding:13px 28px;border-radius:10px;text-decoration:none;">
-          Pay $15 Now
+          Pay ${RESCHEDULE_FEE_LABEL} Now
         </a>
       </div>
 
@@ -119,9 +120,9 @@ export async function POST(req: NextRequest) {
     await resend.emails.send({
       from: "Ms. Horace <noreply@mshoracetutoring.com>",
       to: [parentEmail],
-      subject: "Late Cancellation Fee — $15 Due | MsHorace Tutoring",
+      subject: `Late Cancellation Fee — ${RESCHEDULE_FEE_LABEL} Due | MsHorace Tutoring`,
       html,
-      text: `Hi ${firstName}, per our cancellation policy a $15 rescheduling fee applies for sessions cancelled within 24 hours. Please pay here: ${checkoutSession.url} — Ms. Horace`,
+      text: `Hi ${firstName}, per our cancellation policy a ${RESCHEDULE_FEE_LABEL} rescheduling fee applies for sessions cancelled within 24 hours. Please pay here: ${checkoutSession.url} — Ms. Horace`,
     });
 
     return NextResponse.json({
