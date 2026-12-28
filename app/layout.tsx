@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | MsHorace Tutoring",
   },
   description:
-    "Expert 1-on-1 Pre-Algebra and Algebra 1 tutoring online via Zoom for grades 6–9. Stenita Horace — 6+ years experience, 900+ students helped. Serving White Plains, MD and students nationwide. Book a session from $40.",
+    "Live 1-on-1 and small-group Pre-Algebra and Algebra I tutoring on Zoom, grades 6–9. Based in White Plains, MD, serving Waldorf and Charles County. From $25.",
   keywords: [
     // Brand
     "MsHorace tutoring",
@@ -80,6 +80,11 @@ export const metadata: Metadata = {
     "best online math tutor",
     "math tutor payment plan",
     "math tutoring packages",
+    "small group math tutoring",
+    "small group math class online",
+    "Algebra I tutor",
+    "math tutor new semester",
+    "second semester math help",
   ],
   authors: [{ name: "Stenita Horace", url: "https://mshoracetutoring.com/about" }],
   creator: "Stenita Horace",
@@ -91,7 +96,7 @@ export const metadata: Metadata = {
     siteName: "MsHorace Tutoring",
     title: "MsHorace Tutoring | Pre-Algebra & Algebra 1 Tutor Online",
     description:
-      "Expert 1-on-1 Pre-Algebra and Algebra 1 tutoring online via Zoom for grades 6–9. Stenita Horace — 6+ years, 900+ students. Book from $40.",
+      "Live 1-on-1 and small-group Pre-Algebra and Algebra I tutoring on Zoom for grades 6–9. Group classes from $25, private sessions from $40.",
     images: [
       {
         url: "/og-image.png",
@@ -105,7 +110,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "MsHorace Tutoring | Pre-Algebra & Algebra 1 Tutor Online",
     description:
-      "Expert 1-on-1 Pre-Algebra & Algebra 1 tutoring via Zoom. Grades 6–9. White Plains, MD and nationwide. Book from $40.",
+      "Live 1-on-1 and small-group Pre-Algebra & Algebra I tutoring on Zoom. Grades 6–9. White Plains, MD, serving Waldorf and the DC area. From $25.",
     images: ["/og-image.png"],
   },
   robots: {
@@ -139,7 +144,7 @@ const jsonLd = {
       name: "MsHorace Tutoring",
       alternateName: ["Ms Horace Tutoring", "MsHorace Math Tutoring"],
       description:
-        "Expert 1-on-1 Pre-Algebra and Algebra 1 tutoring online via Zoom for grades 6–9. Founded by Stenita Horace, a math educator with 6+ years of experience and 900+ students helped. Serving White Plains, Maryland and students nationwide.",
+        "Live 1-on-1 and small-group Pre-Algebra and Algebra I tutoring on Zoom for grades 6–9. Founded by Stenita Horace, a math educator with 6+ years of experience and 900+ students helped. Based in White Plains, Maryland, serving Waldorf, La Plata, Charles County, the DC/MD/VA area and students nationwide.",
       url: "https://mshoracetutoring.com",
       logo: {
         "@type": "ImageObject",
@@ -222,13 +227,6 @@ const jsonLd = {
           closes: "17:00",
         },
       ],
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: "4.9",
-        reviewCount: "47",
-        bestRating: "5",
-        worstRating: "1",
-      },
       sameAs: [
         "https://www.google.com/maps/place/MsHoraceTutoring/@38.6214401,-76.9105131,17z",
       ],
@@ -292,7 +290,7 @@ const jsonLd = {
       familyName: "Horace",
       jobTitle: "Math Tutor",
       description:
-        "Stenita Horace is a math educator with 6+ years of experience and 900+ students helped. She specializes in Pre-Algebra and Algebra 1 for grades 6–9, with a focus on building confidence and closing skill gaps before report cards.",
+        "Stenita Horace is a math educator with 6+ years of experience and 900+ students helped. She specializes in Pre-Algebra and Algebra 1 for grades 6–9, with a focus on building confidence and closing skill gaps before they compound.",
       url: "https://mshoracetutoring.com/about",
       image: "https://mshoracetutoring.com/stenita-horace.jpg",
       worksFor: { "@id": "https://mshoracetutoring.com/#organization" },
