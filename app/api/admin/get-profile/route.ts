@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/auth/roles";
 
 export async function GET() {
+ const supabase = await createClient();
+ const { data: { user } } = await supabase.auth.getUser();
+ if (!isAdmin(user)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
  const admin = createAdminClient();
  const { data, error } = await admin
  .from("tutor_profile")

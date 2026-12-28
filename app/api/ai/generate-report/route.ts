@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/auth/roles";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
 
@@ -8,7 +9,7 @@ export async function POST(req: NextRequest) {
  // Auth guard — admin only
  const supabase = await createClient();
  const { data: { user } } = await supabase.auth.getUser();
- if (!user || user.user_metadata?.role !== "admin") {
+ if (!isAdmin(user)) {
  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
  }
 

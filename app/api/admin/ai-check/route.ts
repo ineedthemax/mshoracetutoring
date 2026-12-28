@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { askJson } from "@/lib/ai";
+import { isAdmin } from "@/lib/auth/roles";
 
 export const maxDuration = 60;
 
@@ -8,7 +9,7 @@ export const maxDuration = 60;
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.user_metadata?.role !== "admin") {
+  if (!isAdmin(user)) {
     return NextResponse.json({ error: "Log in as admin first" }, { status: 401 });
   }
   const started = Date.now();

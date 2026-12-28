@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateWeeklyDigests, sendDigest } from "@/lib/digest";
 import { todayET } from "@/lib/email-shell";
+import { isAdmin } from "@/lib/auth/roles";
 
 export const maxDuration = 300;
 
@@ -15,7 +16,7 @@ type Body =
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || user.user_metadata?.role !== "admin") {
+  if (!isAdmin(user)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

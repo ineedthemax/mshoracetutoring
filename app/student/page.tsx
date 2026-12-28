@@ -7,14 +7,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { Video, Clock, BookOpen, Calendar } from "lucide-react";
+import { isAdmin as userIsAdmin, linkedParentEmail } from "@/lib/auth/roles";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export default async function StudentDashboard() {
  const supabase = await createClient();
  const { data: { user } } = await supabase.auth.getUser();
 
- const parentEmail = user?.user_metadata?.parent_email ?? user?.email ?? "";
+ // The family link comes from app_metadata (set by the server), never from
+ // user-editable metadata, so a student can only see their own family's sessions.
+ const parentEmail = linkedParentEmail(user) ?? user?.email?.toLowerCase() ?? "";
+ const db = createAdminClient();
 
- const { data: sessions } = await supabase
+ const { data: sessions } = await db
  .from("sessions")
  .select("*")
  .eq("parent_email", parentEmail)
@@ -24,7 +29,7 @@ export default async function StudentDashboard() {
  const upcoming = allSessions.filter(s => s.status === "upcoming");
  const nextSession = upcoming[0];
 
- const { data: reports } = await supabase
+ const { data: reports } = await db
  .from("session_reports")
  .select("*")
  .eq("parent_email", parentEmail)
@@ -34,7 +39,7 @@ export default async function StudentDashboard() {
  const lastReport = reports?.[0];
  const studentName = user?.user_metadata?.name ?? "there";
 
- const isAdmin = user?.user_metadata?.role === "admin";
+ const isAdmin = userIsAdmin(user);
 
  return (
  <div className="flex min-h-screen bg-gray-50 flex-col">

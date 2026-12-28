@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AddUserButton } from "./AddUserButton";
 import { StudentsTable } from "./StudentsTable";
+import { getRole, linkedParentEmail } from "@/lib/auth/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function StudentsPage() {
  }
 
  const clients = users
- .filter(u => u.user_metadata?.role === "student" || u.user_metadata?.role === "parent")
+ .filter(u => getRole(u) !== "admin")
  .map(u => {
  const email = u.email ?? "";
  const counts = sessionMap[email] ?? { total: 0, upcoming: 0 };
@@ -35,8 +36,8 @@ export default async function StudentsPage() {
  id: u.id,
  name: u.user_metadata?.name ?? "—",
  email,
- role: u.user_metadata?.role ?? "parent",
- parentEmail: u.user_metadata?.parent_email ?? "",
+ role: getRole(u),
+ parentEmail: linkedParentEmail(u) ?? "",
  totalSessions: counts.total,
  upcomingSessions: counts.upcoming,
  joined: u.created_at,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendSessionEmails } from "@/lib/sendSessionEmails";
+import { isAdmin } from "@/lib/auth/roles";
 
 const ZOOM_LINKS: Record<string, string> = {
  "solo-30": "https://us06web.zoom.us/j/86054653309?pwd=bmSKYvXlsHnIFi5eSTvqOW7LR2vzM7.1",
@@ -30,7 +31,7 @@ const DURATIONS: Record<string, number> = {
 export async function POST(req: NextRequest) {
  const supabase = await createClient();
  const { data: { user } } = await supabase.auth.getUser();
- if (!user || user.user_metadata?.role !== "admin") {
+ if (!isAdmin(user)) {
  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
  }
 

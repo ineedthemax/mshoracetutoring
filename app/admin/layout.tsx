@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { isAdmin } from "@/lib/auth/roles";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
  const supabase = await createClient();
  const { data: { user } } = await supabase.auth.getUser();
 
- if (!user || user.user_metadata?.role !== "admin") {
+ if (!isAdmin(user)) {
  redirect("/login");
  }
 

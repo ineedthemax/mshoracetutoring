@@ -8,6 +8,7 @@ import {
  Gift, Stethoscope, ExternalLink, AlertTriangle, UserCheck,
  Video, FileText, TrendingUp, AlertCircle
 } from "lucide-react";
+import { getRole } from "@/lib/auth/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,7 @@ export default async function AdminDashboard() {
 
  // ── Clients ───────────────────────────────────────────────────────────
  const clients = (users ?? []).filter(u =>
- u.user_metadata?.role === "student" || u.user_metadata?.role === "parent"
+ getRole(u) !== "admin"
  );
 
  // ── Lead pipeline ─────────────────────────────────────────────────────
@@ -523,7 +524,7 @@ export default async function AdminDashboard() {
  </div>
  <div className="min-w-0">
  <p className="text-sm font-medium text-gray-800 truncate">{name}</p>
- <p className="text-xs text-gray-400 capitalize">{u.user_metadata?.role}</p>
+ <p className="text-xs text-gray-400 capitalize">{getRole(u)}</p>
  </div>
  </div>
  );

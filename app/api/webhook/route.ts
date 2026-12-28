@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Resend } from "resend";
+import { getRole, linkedParentEmail } from "@/lib/auth/roles";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -424,8 +425,8 @@ export async function POST(request: Request) {
  try {
  const { data: { users } } = await admin.auth.admin.listUsers({ perPage: 200 });
  const linkedStudent = users.find(u =>
- u.user_metadata?.role === "student" &&
- u.user_metadata?.parent_email?.toLowerCase() === parentEmail?.toLowerCase()
+ getRole(u) === "student" &&
+ linkedParentEmail(u) === parentEmail?.toLowerCase()
  );
  if (linkedStudent?.email) {
  const studentName = linkedStudent.user_metadata?.name ?? "there";

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { Calendar, Video, Star, ArrowRight, BookOpen, TrendingUp } from "lucide-react";
+import { isAdmin as userIsAdmin } from "@/lib/auth/roles";
 
 export default async function ParentDashboard() {
  const supabase = await createClient();
@@ -30,7 +31,7 @@ export default async function ParentDashboard() {
  .limit(3);
 
  const parentName = user?.user_metadata?.name ?? "there";
- const isAdmin = user?.user_metadata?.role === "admin";
+ const isAdmin = userIsAdmin(user);
  const nextSession = upcoming[0];
  const latestReport = reports?.[0];
 

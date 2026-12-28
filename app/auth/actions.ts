@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getRole } from "@/lib/auth/roles";
 
 export async function signIn(formData: FormData) {
  const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function signIn(formData: FormData) {
  const { data: { user } } = await supabase.auth.getUser();
 
  // Read role from user metadata (always available, no RLS issues)
- const role = user?.user_metadata?.role ?? "parent";
+ const role = getRole(user);
 
  revalidatePath("/", "layout");
  redirect(role === "admin" ? "/admin" : role === "student" ? "/student" : "/parent");
@@ -29,7 +30,8 @@ export async function signUp(formData: FormData) {
  const email = formData.get("email") as string;
  const password = formData.get("password") as string;
  const name = formData.get("name") as string;
- const role = (formData.get("role") as string) || "parent";
+ // Public sign-up can only ever create a parent account.
+ const role = "parent";
 
  const { error } = await supabase.auth.signUp({
  email,

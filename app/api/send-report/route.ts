@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/auth/roles";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
  // Auth guard — admin only
  const supabase = await createClient();
  const { data: { user } } = await supabase.auth.getUser();
- if (!user || user.user_metadata?.role !== "admin") {
+ if (!isAdmin(user)) {
  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
  }
 

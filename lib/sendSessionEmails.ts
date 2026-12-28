@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRole, linkedParentEmail } from "@/lib/auth/roles";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -121,8 +122,8 @@ export async function sendSessionEmails(params: SessionEmailParams) {
  // 2. Find linked student and send them a student-specific email
  const { data: { users } } = await admin.auth.admin.listUsers({ perPage: 200 });
  const linkedStudent = users.find(u =>
- u.user_metadata?.role === "student" &&
- u.user_metadata?.parent_email?.toLowerCase() === parentEmail.toLowerCase()
+ getRole(u) === "student" &&
+ linkedParentEmail(u) === parentEmail.toLowerCase()
  );
 
  if (linkedStudent?.email) {
