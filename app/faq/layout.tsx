@@ -25,7 +25,7 @@ const faqSchema = {
       name: "How much does math tutoring cost?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "30-minute 1-on-1 sessions are $40. 60-minute sessions are $75. Group classes are $25 per student. Bundle packages start at $150 for a Group Class Semester Pass (6 sessions) up to $600 for the 8-Session Pack. Payment plans are available on select packages.",
+        text: "30-minute private sessions are $40 and 60-minute private sessions are $75. Group classes are $25 per student. Session packs and monthly plans are available if you want a steadier weekly rhythm.",
       },
     },
     {
@@ -65,7 +65,7 @@ const faqSchema = {
       name: "What is the cancellation policy?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "To cancel or reschedule, email MsHoraceTutoring06@gmail.com (email is the only accepted method). Free cancellation with a full refund, or a free reschedule, up to 24 hours before the session. Within 24 hours, sessions are non-refundable but can be rescheduled for a $15 fee. No-shows are forfeited, with no refund or reschedule. Packs are non-refundable after the first session, but sessions can be rescheduled. See the full Cancellation & Refund Policy at mshoracetutoring.com/refunds.",
+        text: "To cancel or reschedule, email MsHoraceTutoring06@gmail.com (email is the only accepted method). Free cancellation with a full refund, or a free reschedule, up to 24 hours before the session. Within 24 hours, sessions are non-refundable but can be rescheduled for a $30 fee. No-shows are forfeited, with no refund or reschedule. Packs are non-refundable after the first session, but sessions can be rescheduled. See the full Cancellation & Refund Policy at mshoracetutoring.com/refunds.",
       },
     },
     {

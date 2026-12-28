@@ -19,23 +19,23 @@ export default function HomePage() {
  <div className="min-h-screen">
  <PublicNav />
 
- {/* Fall urgency banner */}
+ {/* January reset banner */}
  <div className="bg-violet-700 text-white text-center py-3 px-4 text-sm font-semibold">
- Report cards are coming. Don't wait - book a session before grades are locked in. <Link href="/book" className="underline ml-1">Book now →</Link>
+ January Math Reset: now booking January sessions for grades 6-9. <Link href="/book" className="underline ml-1">Book now →</Link>
  </div>
 
  {/* Hero */}
  <section className="bg-gradient-to-br from-violet-900 via-violet-800 to-violet-600 text-white py-24 px-4">
  <div className="max-w-4xl mx-auto text-center">
  <span className="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-medium bg-white/20 text-white border-0 mb-6">
- <TrendingUp className="w-4 h-4 mr-2 text-amber-300" /> Fall 2026 · Grading Period in Progress
+ <TrendingUp className="w-4 h-4 mr-2 text-amber-300" /> January 2027 · New Semester
  </span>
  <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
- Turn this grading period{" "}
- <span className="text-amber-300">around.</span>
+ Start the new semester{" "}
+ <span className="text-amber-300">strong in math.</span>
  </h1>
  <p className="text-lg md:text-xl text-violet-100 mb-10 max-w-2xl mx-auto">
- Expert 1-on-1 math tutoring for grades 6–9. If your student is struggling with Pre-Algebra or Algebra 1 right now, the best time to act is before report cards are locked in. Based in White Plains, Maryland - sessions online via Zoom nationwide.
+ A new grading period is the best time to close gaps before they compound. Live 1-on-1 and small-group math tutoring on Zoom for grades 6-9: Pre-Algebra and Algebra I.
  </p>
  <div className="flex flex-col sm:flex-row gap-4 justify-center">
  <Link href="/book">
@@ -115,13 +115,13 @@ export default function HomePage() {
  </div>
  </section>
 
- {/* Fall offer cards */}
+ {/* January plan cards */}
  <section className="bg-violet-50 py-20 px-4 border-b border-violet-100">
  <div className="max-w-5xl mx-auto">
  <div className="text-center mb-12">
- <Badge className="mb-4 bg-violet-600 text-white border-0">Fall 2026 Plans</Badge>
+ <Badge className="mb-4 bg-violet-600 text-white border-0">January 2027 Plans</Badge>
  <h2 className="text-3xl font-bold text-gray-900 mb-4">The right plan for where your student is right now</h2>
- <p className="text-gray-500 text-lg">Whether they need to catch up or stay ahead - we have a plan for that.</p>
+ <p className="text-gray-500 text-lg">Pick the pace that fits your student: a single session to get unstuck, or a pack to build steady progress week by week.</p>
  </div>
  <div className="grid md:grid-cols-3 gap-6">
  {[
@@ -193,7 +193,7 @@ export default function HomePage() {
  <section className="bg-gray-50 py-20 px-4">
  <div className="max-w-5xl mx-auto">
  <div className="text-center mb-12">
- <h2 className="text-3xl font-bold text-gray-900 mb-4">We're 3 months into the school year. Here's what parents are calling about.</h2>
+ <h2 className="text-3xl font-bold text-gray-900 mb-4">Here's what parents are calling about.</h2>
  <p className="text-gray-500 text-lg">Which one sounds like your student?</p>
  </div>
  <div className="grid md:grid-cols-3 gap-6">

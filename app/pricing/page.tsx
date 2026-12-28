@@ -34,7 +34,7 @@ const faqs = [
  },
  {
  q: "Is there a cancellation policy?",
- a: "To cancel or reschedule, email MsHoraceTutoring06@gmail.com (email is the only accepted method). Free cancellation with a full refund, or a free reschedule, up to 24 hours before the session. Within 24 hours, sessions are non-refundable but can be rescheduled for a $15 fee. No-shows are forfeited, with no refund or reschedule. Packs are non-refundable after the first session, but sessions can be rescheduled. See the full Cancellation & Refund Policy at mshoracetutoring.com/refunds.",
+ a: "To cancel or reschedule, email MsHoraceTutoring06@gmail.com (email is the only accepted method). Free cancellation with a full refund, or a free reschedule, up to 24 hours before the session. Within 24 hours, sessions are non-refundable but can be rescheduled for a $30 fee. No-shows are forfeited, with no refund or reschedule. Packs are non-refundable after the first session, but sessions can be rescheduled. See the full Cancellation & Refund Policy at mshoracetutoring.com/refunds.",
  },
  {
  q: "Do you offer discounts for multiple children?",
@@ -103,7 +103,7 @@ export default function PricingPage() {
 
  {/* Bundles */}
  <div className="mb-6 text-center">
- <h2 className="text-3xl font-bold text-gray-900 mb-2">Fall Semester Bundle Packages</h2>
+ <h2 className="text-3xl font-bold text-gray-900 mb-2">Semester Bundle Packages</h2>
  <p className="text-gray-500">Save more when you commit. Every bundle includes personalized session notes and WhatsApp check-ins.</p>
  </div>
 

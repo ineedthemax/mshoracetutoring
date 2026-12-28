@@ -43,7 +43,7 @@ export default function RefundsPage() {
 
  <div className="max-w-3xl mx-auto px-4 py-16">
  <h1 className="text-4xl font-bold text-gray-900 mb-2">Cancellation &amp; Refund Policy</h1>
- <p className="text-sm text-gray-400 mb-6">Last updated: December 4, 2026</p>
+ <p className="text-sm text-gray-400 mb-6">Last updated: December 28, 2026</p>
  <p className="text-gray-600 mb-10 leading-relaxed">
  Thank you for learning with MsHorace Tutoring. Session times are reserved for your student, so please let us
  know as soon as your plans change. This is the full policy for cancellations, rescheduling, and refunds for
@@ -75,7 +75,7 @@ export default function RefundsPage() {
  <p>Cancelling or rescheduling is free. Single sessions cancelled in this window receive a full refund. Pack sessions are moved to another date at no charge.</p>
  </Item>
  <Item tone="warn" title="Less than 24 hours before your session">
- <p>You can still reschedule for a $15 rescheduling fee. If you cancel and do not reschedule, the session fee is non-refundable.</p>
+ <p>You can still reschedule for a $30 rescheduling fee. If you cancel and do not reschedule, the session fee is non-refundable.</p>
  </Item>
  <Item tone="bad" title="No-show or late arrival">
  <p>If your student does not join within 15 minutes of the start time and we have not heard from you, it counts as a no-show. The session is forfeited, with no refund or reschedule, and a pack session counts as used.</p>
@@ -98,7 +98,7 @@ export default function RefundsPage() {
  </ul>
  </Item>
  <Item tone="warn" title="Rescheduling pack sessions">
- <p>Rescheduling follows the 24-hour rules above, including the $15 fee for changes made less than 24 hours before a session. Unused sessions that expire are non-refundable.</p>
+ <p>Rescheduling follows the 24-hour rules above, including the $30 fee for changes made less than 24 hours before a session. Unused sessions that expire are non-refundable.</p>
  </Item>
  <Item tone="warn" title="Installment plans">
  <p>Installment plans are binding. If you cancel mid-plan, you are responsible for any sessions already completed at the standard (non-discounted) rate.</p>
@@ -134,7 +134,7 @@ export default function RefundsPage() {
  <p>If MsHorace Tutoring has to cancel a session, you choose a free reschedule or a full refund for that session, with no fee.</p>
  </Item>
  <Item tone="good" title="Illness or emergency">
- <p>Please email us as soon as you can. One courtesy waiver of the $15 rescheduling fee per family per semester is available for illness or a family emergency.</p>
+ <p>Please email us as soon as you can. One courtesy waiver of the $30 rescheduling fee per family per semester is available for illness or a family emergency.</p>
  </Item>
  </Section>
 
