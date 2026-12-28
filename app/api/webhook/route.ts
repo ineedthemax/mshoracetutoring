@@ -3,6 +3,7 @@ import { stripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Resend } from "resend";
 import { getRole, linkedParentEmail } from "@/lib/auth/roles";
+import { recordPaymentFromEvent, checkoutKind, PAYMENT_KIND_LABELS } from "@/lib/payments/record";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 
@@ -80,6 +81,18 @@ export async function POST(request: Request) {
  } catch (err: any) {
  await alertAdmin("Webhook Signature Failed", `A payment webhook arrived but failed signature verification.\n\nError: ${err?.message}\n\nThis could mean someone is sending fake requests, or the webhook secret is misconfigured.`);
  return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+ }
+
+ // Save every payment to the payments list on the admin dashboard, whatever was bought
+ // (sessions, packages, digital products, courses, payment plans, gifts, late fees,
+ // payment links, charges made in the Stripe dashboard) plus refunds.
+ try {
+ await recordPaymentFromEvent(createAdminClient(), event);
+ } catch (err: any) {
+ await alertAdmin(
+ "Payment Not Recorded",
+ `A Stripe payment came in but could not be added to the payments list on your dashboard. The money is still in Stripe.\n\nEvent: ${event.type} (${event.id})\nError: ${err?.message}`
+ );
  }
 
  if (event.type === "checkout.session.completed") {
@@ -280,6 +293,19 @@ export async function POST(request: Request) {
  return NextResponse.json({ received: true });
  }
 
+ // ─── Anything that is not a session booking ─────────────────────────
+ // Courses, bundles, payment plans, gifts, late fees and payment links used to fall
+ // through to the booking code below and create a fake "upcoming" session. The payment
+ // itself was already saved above, so here we only finish the job and tell Ms. Horace.
+ if (!meta.sessionType || meta.type || session.mode !== "payment") {
+ if (meta.type === "reschedule_fee") {
+ await markRescheduleFeePaid(admin, session);
+ } else {
+ await notifyOtherSale(session);
+ }
+ return NextResponse.json({ received: true });
+ }
+
  // ─── Session Booking ────────────────────────────────────────────────
  const zoomUrl = ZOOM_LINKS[meta.sessionType] ?? ZOOM_LINKS["solo-60"];
  const sessionLabel = SESSION_LABELS[meta.sessionType] ?? "Tutoring Session";
@@ -317,21 +343,18 @@ export async function POST(request: Request) {
  );
  }
 
- // Step 2: Save to payments table — look up the session row we just inserted
- // so we can link session_id (FK) for the payments dashboard
+ // Step 2: The payment was saved above — link it to the session row we just inserted
  const { data: savedSession } = await admin
  .from("sessions")
  .select("id")
  .eq("stripe_session_id", session.id)
  .maybeSingle();
 
- await admin.from("payments").upsert({
- amount_cents: session.amount_total,
- status: "succeeded",
- stripe_checkout_session_id: session.id,
- stripe_payment_intent_id: session.payment_intent,
- session_id: savedSession?.id ?? null,
- }, { onConflict: "stripe_checkout_session_id" });
+ if (savedSession?.id) {
+ await admin.from("payments")
+ .update({ session_id: savedSession.id })
+ .eq("stripe_checkout_session_id", session.id);
+ }
 
  // Step 3: Send confirmation email
  if (!parentEmail) {
@@ -474,12 +497,12 @@ export async function POST(request: Request) {
  }
  }
 
- // ─── Reschedule Fee Payment ─────────────────────────────────────────
- if (event.type === "checkout.session.completed") {
- const session = event.data.object as any;
+ return NextResponse.json({ received: true });
+}
+
+// ─── Reschedule Fee Payment ─────────────────────────────────────────
+async function markRescheduleFeePaid(admin: ReturnType<typeof createAdminClient>, session: any) {
  const meta = session.metadata ?? {};
- if (meta.type === "reschedule_fee") {
- const admin = createAdminClient();
  await admin
  .from("cancellation_fees")
  .update({
@@ -498,10 +521,30 @@ export async function POST(request: Request) {
  <p>Stripe session: ${session.id}</p>
  </div>`
  );
- }
- }
+}
 
- return NextResponse.json({ received: true });
+// ─── Course, bundle, payment plan, gift or payment link sale ────────
+async function notifyOtherSale(session: any) {
+ const esc = (v: unknown) => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+ const meta = session.metadata ?? {};
+ const label = PAYMENT_KIND_LABELS[checkoutKind(session)];
+ const amount = `$${((session.amount_total ?? 0) / 100).toFixed(2)}`;
+ const buyer = session.customer_details?.email ?? session.customer_email ?? meta.gifter_email ?? "";
+ const giftRow = meta.type === "gift" && meta.recipient_name
+ ? `<tr><td style="padding:8px 0;color:#6b7280;">Gift for</td><td style="padding:8px 0;color:#111827;">${esc(meta.recipient_name)} (${esc(meta.recipient_email)})</td></tr>`
+ : "";
+ await notifyAdmin(
+ ` New ${label} Payment: ${amount}`,
+ `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;">
+ <h2 style="color:#5b21b6;margin:0 0 12px;">New ${label} Payment</h2>
+ <table style="width:100%;border-collapse:collapse;font-size:14px;">
+ <tr><td style="padding:8px 0;color:#6b7280;width:40%;">Amount</td><td style="padding:8px 0;color:#16a34a;font-weight:700;">${amount}</td></tr>
+ <tr><td style="padding:8px 0;color:#6b7280;">Buyer</td><td style="padding:8px 0;color:#111827;">${esc(buyer) || "--"}</td></tr>
+ ${giftRow}
+ </table>
+ <p style="margin:20px 0 0;font-size:13px;color:#6b7280;">It's on your payments list now. <a href="https://mshoracetutoring.com/admin/payments" style="color:#7c3aed;">View payments →</a></p>
+ </div>`
+ );
 }
 
 function convertTo24hr(time: string): string {
