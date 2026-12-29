@@ -1,88 +1,112 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, TrendingUp, Clock, BookOpen, Calendar } from "lucide-react";
+import { DollarSign, TrendingUp, RotateCcw, BookOpen, Calendar, Package, Gift, CreditCard } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
+import { PAYMENT_KIND_LABELS, type PaymentKind } from "@/lib/payments/record";
+import { netCents, paidAt, digitalOnly, digitalNetCents } from "@/lib/payments/summary";
 
 export const dynamic = "force-dynamic";
+
+const KIND_STYLE: Record<string, { icon: typeof Calendar; color: string }> = {
+ session: { icon: Calendar, color: "text-violet-600" },
+ package: { icon: Package, color: "text-amber-600" },
+ digital: { icon: BookOpen, color: "text-blue-600" },
+ course: { icon: BookOpen, color: "text-blue-600" },
+ bundle: { icon: BookOpen, color: "text-blue-600" },
+ installment: { icon: CreditCard, color: "text-teal-600" },
+ gift: { icon: Gift, color: "text-pink-600" },
+ reschedule_fee: { icon: CreditCard, color: "text-red-600" },
+ other: { icon: CreditCard, color: "text-gray-600" },
+};
+
+const STATUS_LABEL: Record<string, string> = {
+ succeeded: "paid",
+ paid: "paid",
+ refunded: "refunded",
+ partially_refunded: "part refunded",
+ pending: "pending",
+ failed: "failed",
+};
 
 export default async function PaymentsPage() {
  const admin = createAdminClient();
 
- // Fetch session payments
- const { data: sessionPayments } = await admin
- .from("payments")
- .select(`
- id, amount_cents, status, stripe_payment_intent_id,
- stripe_checkout_session_id, created_at
- `)
- .order("created_at", { ascending: false });
-
- // Fetch digital product purchases
- const { data: digitalPurchases } = await admin
+ const [{ data: payments }, { data: digitalPurchases }, { data: sessions }] = await Promise.all([
+ // Every Stripe payment, recorded automatically by the payment webhook
+ admin.from("payments").select("*").order("created_at", { ascending: false }),
+ // Older digital sales saved before every payment was recorded
+ admin
  .from("digital_purchases")
- .select("id, buyer_email, product_name, amount_cents, status, stripe_session_id, created_at")
- .order("created_at", { ascending: false });
+ .select("id, buyer_email, product_name, amount_cents, status, stripe_session_id, stripe_payment_intent_id, created_at")
+ .order("created_at", { ascending: false }),
+ // For older session payments that have no description of their own
+ admin.from("sessions").select("id, parent_email, subject, session_type"),
+ ]);
 
- // Fetch sessions for descriptions
- const { data: sessions } = await admin
- .from("sessions")
- .select("stripe_session_id, parent_email, subject, session_date, session_type")
- .order("created_at", { ascending: false });
+ const sessionById: Record<string, any> = {};
+ (sessions ?? []).forEach(s => { sessionById[s.id] = s; });
 
- const sessionMap: Record<string, any> = {};
- (sessions ?? []).forEach(s => {
- if (s.stripe_session_id) sessionMap[s.stripe_session_id] = s;
- });
-
- // Combine all transactions
  const allTransactions = [
- ...(sessionPayments ?? []).map(p => {
- const session = sessionMap[p.stripe_checkout_session_id ?? ""];
+ ...(payments ?? []).map(p => {
+ const session = p.session_id ? sessionById[p.session_id] : null;
+ const kind = (p.kind as PaymentKind) ?? (session ? "session" : "other");
+ const description: string = p.description
+ ?? (session ? `${session.session_type === "group" ? "Group Class" : "1-on-1 Session"} - ${session.subject}` : "Tutoring Session");
  return {
- id: p.id,
- description: session
- ? `${session.session_type === "group" ? "Group Class" : "1-on-1 Session"} - ${session.subject}`
- : "Tutoring Session",
- email: session?.parent_email ?? "",
- date: p.created_at,
+ id: p.id as string,
+ kind,
+ description,
+ email: (p.customer_email ?? session?.parent_email ?? "") as string,
+ date: paidAt(p),
  amount: (p.amount_cents ?? 0) / 100,
- status: p.status === "succeeded" ? "paid" : p.status,
- stripeId: p.stripe_payment_intent_id ?? p.stripe_checkout_session_id ?? "",
- type: "session",
+ refunded: (p.amount_refunded_cents ?? 0) / 100,
+ net: netCents(p) / 100,
+ status: (p.status ?? "succeeded") as string,
+ stripeId: (p.stripe_payment_intent_id ?? p.stripe_checkout_session_id ?? "") as string,
  };
  }),
- ...(digitalPurchases ?? []).map(p => ({
- id: p.id,
- description: p.product_name ?? "Digital Product",
- email: p.buyer_email ?? "",
- date: p.created_at,
+ ...digitalOnly(digitalPurchases, payments).map(p => ({
+ id: p.id as string,
+ kind: "digital" as PaymentKind,
+ description: (p.product_name ?? "Digital Product") as string,
+ email: (p.buyer_email ?? "") as string,
+ date: p.created_at as string,
  amount: (p.amount_cents ?? 0) / 100,
- status: p.status,
- stripeId: p.stripe_session_id ?? "",
- type: "digital",
+ refunded: 0,
+ net: digitalNetCents(p) / 100,
+ status: (p.status ?? "paid") as string,
+ stripeId: (p.stripe_payment_intent_id ?? "") as string,
  })),
  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
- const totalCollected = allTransactions
- .filter(t => t.status === "paid" || t.status === "succeeded")
- .reduce((s, t) => s + t.amount, 0);
+ const totalCollected = allTransactions.reduce((s, t) => s + t.net, 0);
+ const totalRefunded = allTransactions.reduce((s, t) => s + t.refunded, 0);
 
- const totalPending = allTransactions
- .filter(t => t.status === "pending")
- .reduce((s, t) => s + t.amount, 0);
+ const nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+ const monthStart = new Date(nowNY.getFullYear(), nowNY.getMonth(), 1);
+ const thisMonth = allTransactions
+ .filter(t => new Date(t.date) >= monthStart)
+ .reduce((s, t) => s + t.net, 0);
+
+ const money = (n: number) => `$${n.toFixed(2).replace(/\.00$/, "")}`;
 
  return (
  <div className="p-6 max-w-6xl mx-auto">
+ <AutoRefresh seconds={30} />
  <div className="mb-8">
  <h1 className="text-2xl font-bold text-gray-900">Payments</h1>
- <p className="text-gray-500 text-sm mt-1">All revenue from sessions and digital products.</p>
+ <p className="text-gray-500 text-sm mt-1">
+ Every payment made through Stripe shows up here on its own: sessions, packages, digital products, courses, payment plans, gifts and late fees.
+ </p>
  </div>
 
  {/* Stats */}
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+ <div className="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-8">
  {[
- { label: "Total Collected", value: `$${totalCollected.toFixed(0)}`, icon: DollarSign, color: "text-green-600", bg: "bg-green-50" },
- { label: "Pending", value: `$${totalPending.toFixed(0)}`, icon: Clock, color: "text-yellow-600", bg: "bg-yellow-50" },
+ { label: "Total Collected", value: money(totalCollected), icon: DollarSign, color: "text-green-600", bg: "bg-green-50" },
+ { label: "This Month", value: money(thisMonth), icon: Calendar, color: "text-violet-600", bg: "bg-violet-50" },
+ { label: "Refunded", value: money(totalRefunded), icon: RotateCcw, color: "text-red-600", bg: "bg-red-50" },
  { label: "Total Transactions", value: allTransactions.length, icon: TrendingUp, color: "text-violet-600", bg: "bg-violet-50" },
  ].map((stat) => (
  <Card key={stat.label}>
@@ -123,30 +147,32 @@ export default async function PaymentsPage() {
  </tr>
  </thead>
  <tbody className="divide-y divide-gray-50">
- {allTransactions.map((t) => (
+ {allTransactions.map((t) => {
+ const style = KIND_STYLE[t.kind] ?? KIND_STYLE.other;
+ const Icon = style.icon;
+ const isPaid = t.status === "succeeded" || t.status === "paid";
+ return (
  <tr key={t.id} className="hover:bg-gray-50 transition-colors">
  <td className="px-5 py-4">
- {t.type === "session" ? (
- <div className="flex items-center gap-1.5 text-violet-600">
- <Calendar className="w-3.5 h-3.5" />
- <span className="text-xs font-medium">Session</span>
+ <div className={`flex items-center gap-1.5 ${style.color}`}>
+ <Icon className="w-3.5 h-3.5" />
+ <span className="text-xs font-medium whitespace-nowrap">{PAYMENT_KIND_LABELS[t.kind] ?? "Other"}</span>
  </div>
- ) : (
- <div className="flex items-center gap-1.5 text-blue-600">
- <BookOpen className="w-3.5 h-3.5" />
- <span className="text-xs font-medium">Digital</span>
- </div>
+ </td>
+ <td className="px-5 py-4 text-gray-700 max-w-[240px] truncate" title={t.description}>{t.description}</td>
+ <td className="px-5 py-4 text-gray-500 text-xs">{t.email || "--"}</td>
+ <td className="px-5 py-4 text-gray-500 text-xs whitespace-nowrap">
+ {new Date(t.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}
+ </td>
+ <td className="px-5 py-4 font-semibold text-gray-900 whitespace-nowrap">
+ {money(t.amount)}
+ {t.refunded > 0 && (
+ <span className="block text-xs font-normal text-red-500">-{money(t.refunded)} refunded</span>
  )}
  </td>
- <td className="px-5 py-4 text-gray-700 max-w-[200px] truncate">{t.description}</td>
- <td className="px-5 py-4 text-gray-500 text-xs">{t.email || "--"}</td>
- <td className="px-5 py-4 text-gray-500 text-xs">
- {new Date(t.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
- </td>
- <td className="px-5 py-4 font-semibold text-gray-900">${t.amount.toFixed(0)}</td>
  <td className="px-5 py-4">
- <Badge variant={t.status === "paid" || t.status === "succeeded" ? "success" : "warning"}>
- {t.status}
+ <Badge variant={isPaid ? "success" : t.status === "failed" || t.status === "refunded" ? "destructive" : "warning"}>
+ {STATUS_LABEL[t.status] ?? t.status}
  </Badge>
  </td>
  <td className="px-5 py-4 text-gray-400 font-mono text-xs truncate max-w-[120px]">
@@ -163,7 +189,8 @@ export default async function PaymentsPage() {
  ) : "--"}
  </td>
  </tr>
- ))}
+ );
+ })}
  </tbody>
  </table>
  </div>

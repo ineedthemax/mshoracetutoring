@@ -9,6 +9,8 @@ import {
  Video, FileText, TrendingUp, AlertCircle
 } from "lucide-react";
 import { getRole } from "@/lib/auth/roles";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
+import { netCents, paidAt, digitalOnly, digitalNetCents } from "@/lib/payments/summary";
 
 export const dynamic = "force-dynamic";
 
@@ -63,15 +65,21 @@ export default async function AdminDashboard() {
  const todaySessions = upcoming.filter(s => s.session_date === todayStr);
 
  // ── Revenue ───────────────────────────────────────────────────────────
- const sessionRevenue = allPayments.reduce((s, p) => s + (p.amount_cents ?? 0), 0);
- const digitalRevenue = (digitalPurchases ?? []).reduce((s, p) => s + (p.amount_cents ?? 0), 0);
- const totalRevenueDollars = (sessionRevenue + digitalRevenue) / 100;
+ // Every Stripe payment is in the payments table (recorded by the payment webhook), after
+ // refunds. Older digital sales that only exist in digital_purchases are added in.
+ const olderDigital = digitalOnly(digitalPurchases, allPayments);
+ const revenueItems = [
+ ...allPayments.map(p => ({ cents: netCents(p), at: paidAt(p) })),
+ ...olderDigital.map(d => ({ cents: digitalNetCents(d), at: d.created_at as string })),
+ ];
+ const nyDateKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+ const totalRevenueDollars = revenueItems.reduce((s, r) => s + r.cents, 0) / 100;
 
  // Monthly revenue (this calendar month)
- const monthStart = new Date(nowNY.getFullYear(), nowNY.getMonth(), 1);
- const monthRevenue = allPayments
- .filter(p => new Date(p.created_at) >= monthStart)
- .reduce((s, p) => s + (p.amount_cents ?? 0), 0) / 100;
+ const monthKey = todayStr.slice(0, 7);
+ const monthRevenue = revenueItems
+ .filter(r => nyDateKey(r.at).startsWith(monthKey))
+ .reduce((s, r) => s + r.cents, 0) / 100;
  const monthGoal = 3000;
  const goalPct = Math.min(100, Math.round((monthRevenue / monthGoal) * 100));
 
@@ -82,9 +90,9 @@ export default async function AdminDashboard() {
  d.setDate(d.getDate() - i);
  const dayStr = d.toLocaleDateString("en-US", { weekday: "short" });
  const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
- const amount = allPayments
- .filter(p => p.created_at.startsWith(dateKey))
- .reduce((s, p) => s + (p.amount_cents ?? 0), 0) / 100;
+ const amount = revenueItems
+ .filter(r => nyDateKey(r.at) === dateKey)
+ .reduce((s, r) => s + r.cents, 0) / 100;
  weekDays.push({ day: dayStr, amount });
  }
 
@@ -152,12 +160,12 @@ export default async function AdminDashboard() {
  const recentPayments = [
  ...allPayments.map(p => ({
  id: p.id,
- label: sessionMap[p.session_id]?.parent_name ?? "Session Booking",
- sub: sessionMap[p.session_id]?.subject ?? "Tutoring Session",
- amount: (p.amount_cents ?? 0) / 100,
- date: p.created_at,
+ label: sessionMap[p.session_id]?.parent_name ?? p.customer_name ?? p.customer_email ?? "Session Booking",
+ sub: p.description ?? sessionMap[p.session_id]?.subject ?? "Tutoring Session",
+ amount: netCents(p) / 100,
+ date: paidAt(p),
  })),
- ...(digitalPurchases ?? []).map(p => ({
+ ...olderDigital.map(p => ({
  id: p.id,
  label: p.product_name ?? "Digital Product",
  sub: "Course Purchase",
@@ -168,6 +176,7 @@ export default async function AdminDashboard() {
 
  return (
  <div className="p-6 md:p-8 max-w-7xl mx-auto">
+ <AutoRefresh seconds={30} />
 
  {/* Header */}
  <div className="flex items-center justify-between mb-6">
