@@ -9,6 +9,8 @@ import {
  Video, FileText, TrendingUp, AlertCircle
 } from "lucide-react";
 import { getRole } from "@/lib/auth/roles";
+import { netCents, paidAt, etDateKey } from "@/lib/revenue";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -63,15 +65,14 @@ export default async function AdminDashboard() {
  const todaySessions = upcoming.filter(s => s.session_date === todayStr);
 
  // ── Revenue ───────────────────────────────────────────────────────────
- const sessionRevenue = allPayments.reduce((s, p) => s + (p.amount_cents ?? 0), 0);
+ const sessionRevenue = allPayments.reduce((s, p) => s + netCents(p), 0);
  const digitalRevenue = (digitalPurchases ?? []).reduce((s, p) => s + (p.amount_cents ?? 0), 0);
  const totalRevenueDollars = (sessionRevenue + digitalRevenue) / 100;
 
  // Monthly revenue (this calendar month)
- const monthStart = new Date(nowNY.getFullYear(), nowNY.getMonth(), 1);
- const monthRevenue = allPayments
- .filter(p => new Date(p.created_at) >= monthStart)
- .reduce((s, p) => s + (p.amount_cents ?? 0), 0) / 100;
+ const monthKey = todayStr.slice(0, 7);
+ const monthRevenue = (allPayments.filter(p => etDateKey(paidAt(p)).startsWith(monthKey)).reduce((s, p) => s + netCents(p), 0)
+ + (digitalPurchases ?? []).filter(p => etDateKey(p.created_at).startsWith(monthKey)).reduce((s, p) => s + (p.amount_cents ?? 0), 0)) / 100;
  const monthGoal = 3000;
  const goalPct = Math.min(100, Math.round((monthRevenue / monthGoal) * 100));
 
@@ -82,9 +83,10 @@ export default async function AdminDashboard() {
  d.setDate(d.getDate() - i);
  const dayStr = d.toLocaleDateString("en-US", { weekday: "short" });
  const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
- const amount = allPayments
- .filter(p => p.created_at.startsWith(dateKey))
- .reduce((s, p) => s + (p.amount_cents ?? 0), 0) / 100;
+ const amount = (allPayments
+ .filter(p => etDateKey(paidAt(p)) === dateKey)
+ .reduce((s, p) => s + netCents(p), 0)
+ + (digitalPurchases ?? []).filter(p => etDateKey(p.created_at) === dateKey).reduce((s, p) => s + (p.amount_cents ?? 0), 0)) / 100;
  weekDays.push({ day: dayStr, amount });
  }
 
@@ -152,15 +154,15 @@ export default async function AdminDashboard() {
  const recentPayments = [
  ...allPayments.map(p => ({
  id: p.id,
- label: sessionMap[p.session_id]?.parent_name ?? "Session Booking",
- sub: sessionMap[p.session_id]?.subject ?? "Tutoring Session",
- amount: (p.amount_cents ?? 0) / 100,
- date: p.created_at,
+ label: sessionMap[p.session_id]?.parent_name ?? p.customer_name ?? p.customer_email ?? "Payment",
+ sub: p.description ?? sessionMap[p.session_id]?.subject ?? "Tutoring Session",
+ amount: netCents(p) / 100,
+ date: paidAt(p),
  })),
  ...(digitalPurchases ?? []).map(p => ({
  id: p.id,
  label: p.product_name ?? "Digital Product",
- sub: "Course Purchase",
+ sub: "Digital download",
  amount: (p.amount_cents ?? 0) / 100,
  date: p.created_at,
  })),
@@ -173,6 +175,7 @@ export default async function AdminDashboard() {
  <div className="flex items-center justify-between mb-6">
  <div>
  <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+ <AutoRefresh />
  <p className="text-gray-500 text-sm mt-1">Welcome back, Stenita.</p>
  </div>
  <div className="flex gap-3">

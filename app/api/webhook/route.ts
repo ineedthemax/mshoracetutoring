@@ -35,6 +35,78 @@ const SESSION_LABELS: Record<string, string> = {
  "group": "Group Class Session",
 };
 
+const PACKAGE_LABELS: Record<string, string> = {
+ "4-session": "First Grading Period Pack (4 sessions)",
+ "8-session": "8-Session Pack",
+ "grade-rescue": "Grade Rescue Pack (3 sessions)",
+ "monthly": "Weekly Rhythm Monthly Pack",
+ "family-pack": '"Two Kids" Family Pack',
+ "group-pass": "Group Class Semester Pass",
+};
+
+// Escape text typed by customers before putting it in an email.
+const esc = (v: unknown) =>
+ String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+const money = (cents: number | null | undefined) =>
+ `$${((cents ?? 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
+
+// What kind of purchase a completed Checkout Session was, for the dashboard.
+function describeCheckout(session: any): { kind: string; description: string } {
+ const meta = session.metadata ?? {};
+ if (meta.type === "reschedule_fee") return { kind: "reschedule_fee", description: "Late reschedule fee" };
+ if (meta.type === "gift") return { kind: "gift", description: `Gift: ${SESSION_LABELS[meta.session_type] ?? "Tutoring session"} for ${meta.recipient_name ?? "a student"}` };
+ if (meta.type === "course") return { kind: "course", description: "Online course purchase" };
+ if (meta.type === "bundle") return { kind: "course", description: "Online course bundle" };
+ if (session.mode === "subscription") return { kind: "installment", description: "Installment plan — payment 1" };
+ if (meta.packageType) {
+ const label = PACKAGE_LABELS[meta.packageType] ?? meta.packageType;
+ return meta.paymentOption === "plan"
+ ? { kind: "package", description: `${label} — installment 1 of 2` }
+ : { kind: "package", description: label };
+ }
+ const label = SESSION_LABELS[meta.sessionType] ?? "Tutoring session";
+ return { kind: "session", description: meta.subject ? `${label} — ${meta.subject}` : label };
+}
+
+// Save every successful payment so the admin dashboard totals match Stripe.
+// Safe to run more than once for the same payment (Stripe retries webhooks).
+async function recordCheckoutPayment(admin: ReturnType<typeof createAdminClient>, session: any) {
+ if (session.payment_status !== "paid") return;
+ const { kind, description } = describeCheckout(session);
+ const meta = session.metadata ?? {};
+ const { error } = await admin.from("payments").upsert({
+ amount_cents: session.amount_total ?? 0,
+ status: "succeeded",
+ stripe_checkout_session_id: session.id,
+ stripe_payment_intent_id: typeof session.payment_intent === "string" ? session.payment_intent : null,
+ kind,
+ description,
+ customer_email: session.customer_details?.email ?? session.customer_email ?? meta.parentEmail ?? meta.parent_email ?? meta.gifter_email ?? null,
+ customer_name: session.customer_details?.name ?? meta.parentName ?? meta.parent_name ?? meta.gifter_name ?? null,
+ paid_at: new Date((session.created ?? Date.now() / 1000) * 1000).toISOString(),
+ }, { onConflict: "stripe_checkout_session_id" });
+ if (error) {
+ await alertAdmin("Payment Missing From Dashboard",
+ `A Stripe payment succeeded but could not be saved for the dashboard.\n\n${description} — ${money(session.amount_total)}\nCustomer: ${session.customer_details?.email ?? "unknown"}\nStripe session: ${session.id}\nError: ${error.message}`);
+ }
+}
+
+// The booking page has sent either a real date (2026-01-05) or a weekday name
+// ("Monday"). Turn either into a real date so the booking can be saved.
+function resolveSessionDate(value: string | undefined): string | null {
+ if (!value) return null;
+ if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+ const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+ const target = days.indexOf(value.trim().toLowerCase());
+ if (target === -1) return null;
+ const todayET = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+ const d = new Date(todayET);
+ const diff = (target - d.getDay() + 7) % 7 || 7; // next occurrence, never today
+ d.setDate(d.getDate() + diff);
+ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 // Notify Stenita of a successful booking or purchase
 async function notifyAdmin(subject: string, html: string) {
  try {
@@ -86,6 +158,83 @@ export async function POST(request: Request) {
  const session = event.data.object as any;
  const meta = session.metadata ?? {};
  const admin = createAdminClient();
+
+ // Record the money first, before anything else can fail.
+ // (Digital products are tracked in their own digital_purchases table.)
+ if (meta.type !== "digital_product") await recordCheckoutPayment(admin, session);
+
+ // ─── Late Reschedule Fee ─────────────────────────────────────────────
+ if (meta.type === "reschedule_fee") {
+ await admin
+ .from("cancellation_fees")
+ .update({
+ status: "paid",
+ paid_at: new Date().toISOString(),
+ stripe_payment_intent_id: session.payment_intent ?? null,
+ })
+ .eq("stripe_checkout_id", session.id);
+ await notifyAdmin(
+ `Rescheduling Fee Paid — ${money(session.amount_total)}`,
+ `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
+ <p><strong>${meta.parent_name || meta.parent_email}</strong> paid the ${money(session.amount_total)} late cancellation fee.</p>
+ <p>Stripe session: ${session.id}</p>
+ </div>`
+ );
+ return NextResponse.json({ received: true });
+ }
+
+ // ─── Gift Purchase ───────────────────────────────────────────────────
+ if (meta.type === "gift") {
+ const giftLabel = SESSION_LABELS[meta.session_type] ?? "Tutoring session";
+ if (meta.recipient_email) {
+ try {
+ await resend.emails.send({
+ from: "MsHorace Tutoring <hello@mshoracetutoring.com>",
+ to: [meta.recipient_email],
+ replyTo: "MsHoraceTutoring06@gmail.com",
+ subject: `${meta.gifter_name || "Someone"} sent you a math tutoring gift`,
+ html: `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,sans-serif;">
+<div style="max-width:600px;margin:32px auto;background:#fff;border-radius:16px;overflow:hidden;">
+ <div style="background:linear-gradient(135deg,#5b21b6,#7c3aed);padding:28px 32px;text-align:center;">
+ <img src="https://mshoracetutoring.com/Logo.png" alt="MsHorace Tutoring" width="110" style="display:block;margin:0 auto 8px;" />
+ <p style="color:#ddd6fe;margin:0;font-size:13px;text-transform:uppercase;font-weight:600;">You've received a gift</p>
+ </div>
+ <div style="padding:28px 32px;">
+ <p style="font-size:16px;color:#1f2937;margin:0 0 12px;">Hi ${esc(meta.recipient_name || "there")},</p>
+ <p style="font-size:14px;color:#374151;line-height:1.7;margin:0 0 16px;"><strong>${esc(meta.gifter_name || "Someone")}</strong> gave you a <strong>${giftLabel}</strong> with Ms. Horace.</p>
+ ${meta.message ? `<div style="background:#f5f3ff;border-radius:12px;padding:16px 20px;margin:0 0 16px;font-size:14px;color:#4c1d95;font-style:italic;">“${esc(String(meta.message).slice(0, 500))}”</div>` : ""}
+ <p style="font-size:14px;color:#374151;line-height:1.7;margin:0 0 20px;">Reply to this email or contact Ms. Horace to pick a time. Mention that you have a gift session and it's already paid for.</p>
+ <p style="text-align:center;margin:0;"><a href="https://mshoracetutoring.com/contact" style="display:inline-block;background:#7c3aed;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:700;">Schedule my session</a></p>
+ </div>
+ ${EMAIL_FOOTER}
+</div></body></html>`,
+ });
+ } catch {
+ await alertAdmin("Gift Email Failed", `A gift was paid for but the email to the recipient failed.\n\nRecipient: ${esc(meta.recipient_name)} (${esc(meta.recipient_email)})\nFrom: ${esc(meta.gifter_name)} (${esc(meta.gifter_email)})\nStripe session: ${session.id}`);
+ }
+ }
+ await notifyAdmin(
+ `New Gift Purchase — ${money(session.amount_total)}`,
+ `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
+ <p><strong>${esc(meta.gifter_name || meta.gifter_email)}</strong> bought a <strong>${giftLabel}</strong> for <strong>${esc(meta.recipient_name)}</strong> (${esc(meta.recipient_email)}).</p>
+ <p>The recipient was emailed and asked to contact you to schedule. Stripe session: ${session.id}</p>
+ </div>`
+ );
+ return NextResponse.json({ received: true });
+ }
+
+ // ─── Online Course / Course Installment Plan ─────────────────────────
+ if (meta.type === "course" || meta.type === "bundle" || session.mode === "subscription") {
+ const buyer = session.customer_details?.email ?? session.customer_email ?? "unknown";
+ await notifyAdmin(
+ `New Course Purchase — ${money(session.amount_total)}`,
+ `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
+ <p><strong>${buyer}</strong> bought: ${describeCheckout(session).description}.</p>
+ <p>Use <a href="https://mshoracetutoring.com/admin/students">Students → Grant course</a> to give them access. Stripe session: ${session.id}</p>
+ </div>`
+ );
+ return NextResponse.json({ received: true });
+ }
 
  // ─── Digital Product Purchase ───────────────────────────────────────
  if (meta.type === "digital_product") {
@@ -214,15 +363,7 @@ export async function POST(request: Request) {
  if (meta.packageType) {
  const buyerEmail = session.customer_details?.email ?? session.customer_email ?? meta.parentEmail ?? "";
  const amountPaid = ((session.amount_total ?? 0) / 100).toFixed(2);
- const packageNames: Record<string, string> = {
- "4-session": "First Grading Period Pack (4 sessions)",
- "8-session": "8-Session Pack",
- "grade-rescue": "Grade Rescue Pack (3 sessions)",
- "monthly": "Weekly Rhythm Monthly Pack",
- "family-pack": '"Two Kids" Family Pack',
- "group-pass": "Group Class Semester Pass",
- };
- const packageLabel = packageNames[meta.packageType] ?? meta.packageType;
+ const packageLabel = PACKAGE_LABELS[meta.packageType] ?? meta.packageType;
  const isInstallment = meta.paymentOption === "plan";
  const installmentNote = isInstallment
  ? `<tr><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#6b7280;width:40%;">Payment Type</td><td style="padding:8px 0;border-bottom:1px solid #f3f4f6;color:#d97706;font-weight:600;">Installment 1 of 2 - Second payment auto-charges in 30 days</td></tr>`
@@ -287,6 +428,25 @@ export async function POST(request: Request) {
  const parentName = meta.parentName ?? session.customer_details?.name ?? "Parent";
  const amountDollars = ((session.amount_total ?? 0) / 100).toFixed(0);
 
+ // Stripe retries webhooks — don't create the same booking twice.
+ const { data: existingSession } = await admin
+ .from("sessions")
+ .select("id")
+ .eq("stripe_session_id", session.id)
+ .maybeSingle();
+ if (existingSession) return NextResponse.json({ received: true });
+
+ const sessionDate = resolveSessionDate(meta.date);
+ let scheduledAt = new Date().toISOString();
+ if (sessionDate && meta.time) {
+ const parsed = new Date(`${sessionDate}T${convertTo24hr(meta.time)}`);
+ if (!isNaN(parsed.getTime())) scheduledAt = parsed.toISOString();
+ }
+ if (!sessionDate) {
+ await alertAdmin("Booking Date Unclear",
+ `A paid booking came in without a usable date, so it was saved with today's date. Please confirm the time with the parent.\n\nParent: ${parentName} (${parentEmail})\nDate sent: ${meta.date}\nTime: ${meta.time}\nStripe session: ${session.id}`);
+ }
+
  // Step 1: Save booking to DB
  const { error: sessionDbError } = await admin.from("sessions").insert({
  parent_email: parentEmail,
@@ -294,7 +454,7 @@ export async function POST(request: Request) {
  subject: meta.subject ?? "",
  grade_level: meta.gradeLevel ?? "",
  session_type: meta.sessionType ?? "solo-60",
- session_date: meta.date ?? null,
+ session_date: sessionDate,
  session_time: meta.time ?? "",
  zoom_join_url: zoomUrl,
  price_cents: session.amount_total,
@@ -302,9 +462,7 @@ export async function POST(request: Request) {
  stripe_payment_id: session.payment_intent,
  stripe_session_id: session.id,
  status: "upcoming",
- scheduled_at: meta.date && meta.time
- ? new Date(`${meta.date}T${convertTo24hr(meta.time)}`).toISOString()
- : new Date().toISOString(),
+ scheduled_at: scheduledAt,
  duration_minutes:
  meta.sessionType === "solo-30" ? 30 :
  meta.sessionType === "group" ? 90 : 60,
@@ -325,13 +483,10 @@ export async function POST(request: Request) {
  .eq("stripe_session_id", session.id)
  .maybeSingle();
 
- await admin.from("payments").upsert({
- amount_cents: session.amount_total,
- status: "succeeded",
- stripe_checkout_session_id: session.id,
- stripe_payment_intent_id: session.payment_intent,
- session_id: savedSession?.id ?? null,
- }, { onConflict: "stripe_checkout_session_id" });
+ // (The payment itself was already recorded at the top; just link it.)
+ if (savedSession?.id) {
+ await admin.from("payments").update({ session_id: savedSession.id }).eq("stripe_checkout_session_id", session.id);
+ }
 
  // Step 3: Send confirmation email
  if (!parentEmail) {
@@ -474,31 +629,76 @@ export async function POST(request: Request) {
  }
  }
 
- // ─── Reschedule Fee Payment ─────────────────────────────────────────
- if (event.type === "checkout.session.completed") {
- const session = event.data.object as any;
- const meta = session.metadata ?? {};
- if (meta.type === "reschedule_fee") {
+ // ─── Installment plan: later monthly payments ───────────────────────
+ if (event.type === "invoice.paid") {
+ const invoice = event.data.object as any;
+ const subId: string | undefined =
+ invoice.parent?.subscription_details?.subscription ?? invoice.subscription ?? undefined;
  const admin = createAdminClient();
- await admin
- .from("cancellation_fees")
- .update({
- status: "paid",
- paid_at: new Date().toISOString(),
- stripe_payment_intent_id: session.payment_intent ?? null,
- })
- .eq("stripe_checkout_id", session.id);
 
- // Notify Stenita with the amount actually paid
- const paid = typeof session.amount_total === "number" ? `$${(session.amount_total / 100).toFixed(2).replace(/\.00$/, "")}` : "the";
+ // Record the money first. (The first payment is already recorded from checkout.)
+ const isFirst = invoice.billing_reason === "subscription_create";
+ if (!isFirst && (invoice.amount_paid ?? 0) > 0) {
+ const { error } = await admin.from("payments").upsert({
+ amount_cents: invoice.amount_paid ?? 0,
+ status: "succeeded",
+ stripe_invoice_id: invoice.id,
+ kind: "installment",
+ description: "Installment plan payment",
+ customer_email: invoice.customer_email ?? null,
+ customer_name: invoice.customer_name ?? null,
+ paid_at: new Date().toISOString(),
+ }, { onConflict: "stripe_invoice_id" });
+ if (error) await alertAdmin("Payment Missing From Dashboard", `An installment payment of ${money(invoice.amount_paid)} succeeded but could not be saved.\n\nInvoice: ${invoice.id}\nError: ${error.message}`);
+ }
+
+ // Then label it "payment N of M" and stop charging once the plan is paid off.
+ if (subId) {
+ try {
+ const sub = await stripe.subscriptions.retrieve(subId);
+ const total = parseInt(sub.metadata?.installments_total ?? "0", 10);
+ const paidInvoices = await stripe.invoices.list({ subscription: subId, status: "paid", limit: 24 });
+ const paidCount = paidInvoices.data.length;
+ if (!isFirst && total) {
+ await admin.from("payments")
+ .update({ description: `Installment plan — payment ${paidCount} of ${total}` })
+ .eq("stripe_invoice_id", invoice.id);
+ }
+ if (total && paidCount >= total && !sub.cancel_at_period_end && sub.status !== "canceled") {
+ await stripe.subscriptions.update(subId, { cancel_at_period_end: true });
+ }
+ } catch (err: any) {
+ await alertAdmin("Installment Plan Check Failed",
+ `An installment payment came in, but the plan couldn't be checked. Please make sure it stops after the last payment.\n\nSubscription: ${subId}\nError: ${err?.message}`);
+ }
+ }
+ return NextResponse.json({ received: true });
+ }
+
+ // ─── Refunds ─────────────────────────────────────────────────────────
+ if (event.type === "charge.refunded") {
+ const charge = event.data.object as any;
+ const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+ if (pi) {
+ const admin = createAdminClient();
+ const refunded = charge.amount_refunded ?? 0;
+ const { data: updated } = await admin
+ .from("payments")
+ .update({
+ amount_refunded_cents: refunded,
+ status: refunded >= (charge.amount ?? 0) ? "refunded" : "partially_refunded",
+ })
+ .eq("stripe_payment_intent_id", pi)
+ .select("id");
  await notifyAdmin(
- `Rescheduling Fee Paid — ${paid}`,
+ `Refund Issued — ${money(refunded)}`,
  `<div style="font-family:Arial,sans-serif;padding:24px;max-width:500px;">
- <p><strong>${meta.parent_name || meta.parent_email}</strong> paid the ${paid} late cancellation fee.</p>
- <p>Stripe session: ${session.id}</p>
+ <p>A refund of <strong>${money(refunded)}</strong> was issued${charge.billing_details?.email ? ` to ${charge.billing_details.email}` : ""}.</p>
+ <p>${updated && updated.length ? "Your dashboard totals were updated." : "This payment wasn't on the dashboard, so no totals changed."}</p>
  </div>`
  );
  }
+ return NextResponse.json({ received: true });
  }
 
  return NextResponse.json({ received: true });

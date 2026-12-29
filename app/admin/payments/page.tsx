@@ -2,6 +2,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, TrendingUp, Clock, BookOpen, Calendar } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { netCents, paidAt } from "@/lib/revenue";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +14,9 @@ export default async function PaymentsPage() {
  const { data: sessionPayments } = await admin
  .from("payments")
  .select(`
- id, amount_cents, status, stripe_payment_intent_id,
- stripe_checkout_session_id, created_at
+ id, amount_cents, amount_refunded_cents, status, kind, description,
+ customer_email, stripe_payment_intent_id, stripe_checkout_session_id,
+ stripe_invoice_id, paid_at, created_at
  `)
  .order("created_at", { ascending: false });
 
@@ -40,14 +43,13 @@ export default async function PaymentsPage() {
  const session = sessionMap[p.stripe_checkout_session_id ?? ""];
  return {
  id: p.id,
- description: session
- ? `${session.session_type === "group" ? "Group Class" : "1-on-1 Session"} - ${session.subject}`
- : "Tutoring Session",
- email: session?.parent_email ?? "",
- date: p.created_at,
- amount: (p.amount_cents ?? 0) / 100,
- status: p.status === "succeeded" ? "paid" : p.status,
- stripeId: p.stripe_payment_intent_id ?? p.stripe_checkout_session_id ?? "",
+ description: p.description
+ ?? (session ? `${session.session_type === "group" ? "Group Class" : "1-on-1 Session"} - ${session.subject}` : "Tutoring Session"),
+ email: p.customer_email ?? session?.parent_email ?? "",
+ date: paidAt(p),
+ amount: netCents(p) / 100,
+ status: p.status === "succeeded" ? "paid" : p.status === "partially_refunded" ? "partly refunded" : p.status,
+ stripeId: p.stripe_payment_intent_id ?? p.stripe_invoice_id ?? p.stripe_checkout_session_id ?? "",
  type: "session",
  };
  }),
@@ -64,7 +66,7 @@ export default async function PaymentsPage() {
  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
  const totalCollected = allTransactions
- .filter(t => t.status === "paid" || t.status === "succeeded")
+ .filter(t => t.status !== "pending" && t.status !== "failed")
  .reduce((s, t) => s + t.amount, 0);
 
  const totalPending = allTransactions
@@ -75,7 +77,8 @@ export default async function PaymentsPage() {
  <div className="p-6 max-w-6xl mx-auto">
  <div className="mb-8">
  <h1 className="text-2xl font-bold text-gray-900">Payments</h1>
- <p className="text-gray-500 text-sm mt-1">All revenue from sessions and digital products.</p>
+ <p className="text-gray-500 text-sm mt-1">All revenue from sessions, packages, gifts, fees and digital products, after refunds.</p>
+ <AutoRefresh />
  </div>
 
  {/* Stats */}
@@ -145,7 +148,7 @@ export default async function PaymentsPage() {
  </td>
  <td className="px-5 py-4 font-semibold text-gray-900">${t.amount.toFixed(0)}</td>
  <td className="px-5 py-4">
- <Badge variant={t.status === "paid" || t.status === "succeeded" ? "success" : "warning"}>
+ <Badge variant={t.status === "paid" || t.status === "succeeded" ? "success" : t.status === "refunded" || t.status === "partly refunded" ? "outline" : "warning"}>
  {t.status}
  </Badge>
  </td>
